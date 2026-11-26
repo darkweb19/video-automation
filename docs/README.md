@@ -7,7 +7,7 @@ Start with the repository [README](../README.md) for setup and everyday workflow
 - [Legacy drain and retirement](clipping/LEGACY-RETIREMENT.md) — retired sender/runtime, retained callback/history compatibility and gates for an authorized rollout.
 
 - [Gemini operations and release gates](clipping/GEMINI-OPERATIONS.md) — ADC/service accounts, single-owner deployment, backup, canary and rollback requirements.
-- [Gemini offline evaluation](clipping/EVALUATION.md#g5-gemini-offline-evaluation) — saved-analysis/human-label contract, privacy-safe reports and explicit evidence limits.
+- [Gemini offline evaluation](clipping/EVALUATION.md) — saved-analysis/human-label contract, privacy-safe reports and explicit evidence limits.
 
 - [Direct Gemini dashboard/API](clipping/GEMINI-DASHBOARD.md) — URL submission, model-ranked proposals, uncertainty and compatible HTTP contracts.
 
@@ -22,8 +22,6 @@ Start with the repository [README](../README.md) for setup and everyday workflow
 - [Legacy M3 analysis setup](clipping/M3-IMPLEMENTATION.md) — historical Modal clipping setup and compatibility behavior. New analysis uses ADC/Gemini; live quality and cost remain unmeasured.
 - [Gemini architecture decision](architecture/005-gemini-clipping.md) — accepted target architecture and compatibility/release boundaries.
 - [Historical clipping architecture](architecture/004-ai-clipping.md) — legacy architecture and dated extensions.
-
-The M1 [acquisition contract](clipping/ACQUISITION.md), [evaluation protocol](clipping/EVALUATION.md), and [status checkpoint](clipping/M1-STATUS.md) are historical planning records. The user waived remaining M1 feasibility before M2. M1 is skipped, not passed; its proposed gates are not results. The provisional 16 GiB M1 source limit is superseded by the current 20 GiB import bound. Use the Gemini dashboard/provider/execution guides for current Clipping behavior.
 
 ## Other decisions and records
 

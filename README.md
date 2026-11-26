@@ -34,6 +34,6 @@ docker compose exec --user app video-automation /app/video-automation recovery-c
 
 - `cmd/video-automation/` starts the app. `internal/app/` contains the HTTP API, provider clients, background processor, and SQLite storage.
 - `internal/webui/static/` contains the embedded dashboard. `workers/modal/` contains the Wan and SkyReels video-generation apps.
-- `cmd/clipping-gemini-eval/` evaluates saved clipping analyses and human labels offline. See the [evaluation guide](docs/clipping/EVALUATION.md#g5-gemini-offline-evaluation).
+- `cmd/clipping-gemini-eval/` evaluates saved clipping analyses and human labels offline. See the [evaluation guide](docs/clipping/EVALUATION.md).
 
 See [AGENTS.md](AGENTS.md) for engineering guidance and the [documentation index](docs/README.md) for the architecture and operator references.
