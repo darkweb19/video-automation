@@ -7,3 +7,5 @@ coverage.out
 /data/
 
 .DS_Store
+
+/.venv/
