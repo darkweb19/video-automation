@@ -6,8 +6,8 @@ This contract records observable behavior for the Clipping workflow. Visual role
 
 | Decision area | Authority |
 |---|---|
-| Gemini workflow, source reference, limits, result provenance, and no-acquisition rule | [Gemini migration plan](docs/clipping/GEMINI-MIGRATION.md), [ADR-005](docs/architecture/005-gemini-clipping.md), and the G4 API contract |
-| Legacy records and compatibility | [ADR-004](docs/architecture/004-ai-clipping.md) and the authenticated source/job APIs |
+| Gemini workflow, source reference, limits, result provenance, and no-acquisition rule | [ADR-005](docs/architecture/005-gemini-clipping.md) and the [Clipping API contract](docs/clipping/GEMINI-DASHBOARD.md#http-contract) |
+| Legacy records and compatibility | [Legacy clipping compatibility](docs/clipping/LEGACY-RETIREMENT.md#compatibility-that-remains) and the authenticated source/job APIs |
 | Dashboard shell, same-origin authentication, existing controls, and accessibility conventions | [AGENTS.md](AGENTS.md) and [docs/frontend-redesign.md](docs/frontend-redesign.md) |
 
 Business and API documents define data policy. This file describes what the browser shows and how it behaves; it does not redefine API validation or provider lifecycle rules.

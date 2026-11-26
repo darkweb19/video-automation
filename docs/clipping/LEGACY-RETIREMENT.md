@@ -1,17 +1,14 @@
 # Legacy clipping retirement
 
-This is the staged retirement procedure for the download-first Modal clipping
-pipeline. The code in a feature branch and offline tests do not establish that
-the replacement is usable in production or that existing work has drained. No
-production deployment or retirement has been performed by this work.
+Use this procedure when retiring a deployed download-first Modal clipping
+pipeline. The replacement code is on `main`; verify the live deployment and
+drain against the running service.
 
 ## Release gates
 
-- Finish and review the Gemini implementation, API, dashboard, evaluation and
-  release preparation in the [migration plan](GEMINI-MIGRATION.md). A live
-  release also needs separately authorized deployment, working identity and
-  provider access, measured source availability, quality, language coverage,
-  latency and cost. Mocks cannot satisfy these gates.
+- Verify the replacement in the deployed runtime, including provider access,
+  source availability, quality, language coverage, latency and cost. See the
+  [Gemini operations runbook](GEMINI-OPERATIONS.md).
 - Stop accepting new legacy imports, analysis submissions, retries and worker
   dispatch before observing the drain. Until those entry points are fenced, an
   inventory is only a snapshot and can become stale immediately.
@@ -72,9 +69,8 @@ deletes data, releases claims or changes retention.
 
 ## Compatibility that remains
 
-This staged branch has removed the native clipping downloader and its probing
-processes. The service continues to read legacy sources, results and v2
-candidate pools.
+The native clipping downloader and probing processes were retired. The service
+continues to read legacy sources, results and v2 candidate pools.
 The Go legacy artifact builder and authenticated v2 callback settlement remain
 only to finish already-issued Modal work; they are never used to choose or
 rerank Gemini candidates. The Wan and SkyReels generation workers, generation

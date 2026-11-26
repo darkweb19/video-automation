@@ -8,5 +8,5 @@ work/
 *.exe
 *.test
 coverage.out
-docs/SESSION.md
 README.md
+.venv/

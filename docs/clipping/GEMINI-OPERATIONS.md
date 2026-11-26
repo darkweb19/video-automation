@@ -1,6 +1,6 @@
 # Gemini clipping operations and release gates
 
-This runbook supports the implemented Gemini dashboard and execution path. G5 adds offline evaluation code and release documentation; it does not deploy Gemini, create Google Cloud resources, verify an ADC identity, run an inference request, or complete a backup/restore test. Code integration and offline verification are complete through G6; live provider, quality, cost, backup and rollout gates remain unverified.
+Use this runbook to operate Gemini clipping on a deployed FrameVault instance. The Gemini migration is on `main`. Live provider access, quality, cost, backup restore, and rollout remain unverified. See the [migration pull request](https://github.com/darkweb19/video-automation/pull/9).
 
 ## Supported deployment shape
 
@@ -29,7 +29,7 @@ For restore, stop the service, restore the matching `/data` backup as a unit, ve
 
 ## Future canary procedure
 
-Do not start a live canary until G1–G4 code is integrated and reviewed, the Vertex AI identity and endpoint are verified, the exact model/API/processing mode are supported, source rights are approved, and the operator has set a spending limit and attempt cap. Live inference and deployment require their own authorization; this repository task does not grant either.
+Before a live canary, verify the Vertex AI identity and endpoint, confirm support for the pinned model, API and processing mode, approve source rights, and set a spending limit and attempt cap.
 
 1. Record the application revision, model and API version, prompt/schema digests, options, location, quota, spending cap, and one explicitly permitted source. Keep its URL and rights evidence in restricted operator records, never in an evaluation report.
 2. Start with one source below the initial 40-minute target and one inference attempt. Human-measure source duration. Do not use private/account-owned media or treat source availability as guaranteed.
@@ -47,7 +47,7 @@ Take and verify a recoverable `/data` backup before rollout. Roll out the new re
 
 If the canary fails, stop new submissions, let issued attempts settle or remain durably marked uncertain, and stop the new process. Restore the last known-good application revision against the same intact `/data` state only after confirming schema compatibility. Do not delete new job/result rows or restore an older database snapshot just to make the prior binary start. If schema compatibility is uncertain, keep submissions disabled and inspect a copy of the data before making another change. Re-enable work only after health and persisted state are confirmed.
 
-The legacy sender/downloader is retired in this branch, while its issued callback/media settlement remains. Before an authorized rollout, use the authenticated `GET /api/clipping/legacy-drain` snapshot plus the [legacy retirement procedure](LEGACY-RETIREMENT.md) to verify actual in-memory/remote work and callback windows. An offline report is not evidence that production is drained.
+The service retains authenticated callback and media settlement for already-issued legacy work. Before an authorized rollout, use the authenticated `GET /api/clipping/legacy-drain` snapshot plus the [legacy retirement procedure](LEGACY-RETIREMENT.md) to verify actual in-memory/remote work and callback windows. An offline report is not evidence that production is drained.
 
 ## Video duration and Preview limits
 
@@ -57,7 +57,7 @@ Four-hour input support is unverified and is not part of the initial target. Do 
 
 ## Current release gate summary
 
-The G5 command is read-only and offline. It can validate an interchange file and summarize human evidence. It cannot establish the following operational facts:
+The evaluation command is read-only and offline. It can validate an interchange file and summarize human evidence. It cannot establish the following operational facts:
 
 | Gate | Current evidence from this tool | Required evidence before release |
 | --- | --- | --- |
@@ -69,4 +69,4 @@ The G5 command is read-only and offline. It can validate an interchange file and
 | Long-video support | Preview / 40-minute target unverified | Approved full-source test at target duration; no four-hour claim without a separate test |
 | Deployment and backup | Not run by the evaluator | Single-owner persistent-disk check, backup, and successful restore rehearsal |
 
-Readiness labels are `not_run`, `blocked`, `insufficient_evidence`, `unverified`, and `descriptive_only`. None means production ready. The service is not deployed through this runbook, and no live provider or billing check has been made in this session.
+Readiness labels are `not_run`, `blocked`, `insufficient_evidence`, `unverified`, and `descriptive_only`. None means production ready. Record the outcome of each live check during rollout.

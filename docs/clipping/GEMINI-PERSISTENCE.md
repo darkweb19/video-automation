@@ -1,6 +1,6 @@
 # Gemini persistence and compatibility
 
-G2 adds the storage foundations for direct URL analysis. It does not expose a new submission route or activate inference. G3 adds execution and G4 adds the dashboard/API flow. The [migration tracker](TRACKER.md) records actual acceptance and publication state.
+This guide covers the SQLite layout and migration for direct YouTube analysis, including source references, immutable requests, and the result cache.
 
 ## Sources and immutable intent
 
@@ -30,9 +30,9 @@ Gemini results use `framevault.clipping.analysis.v3` in the existing artifact en
 
 The cache is keyed by source ID and full request fingerprint. It references an original completed, nondeleted job and validated artifact, with original creation and expiry provenance. Freshness is anchored to that original result, no longer than 24 hours or current source retention. Reindexing/reuse cannot extend the lifetime or make a reused job a fresh origin.
 
-Deletion and retention shortening invalidate affected cached intent. Extending retention or reindexing an older origin cannot revive an invalidated result; a genuinely fresh completion may become a new origin. Cache reuse preserves origin provenance and does not imply a new inference charge. Actual provider usage belongs to the lifecycle records added in G3.
+Deletion and retention shortening invalidate affected cached intent. Extending retention or reindexing an older origin cannot revive an invalidated result; a genuinely fresh completion may become a new origin. Cache reuse preserves origin provenance and does not imply a new inference charge. Actual provider usage belongs to the attempt lifecycle records.
 
-The old queue, claim, worker dispatch, callback, cache, retry and recovery entry points reject Gemini jobs, including Gemini jobs referring to an existing local YouTube file. Provider identity selects the protocol. Reference kind alone is insufficient for isolation.
+Retained legacy callback and recovery operations are scoped to legacy jobs. Provider identity determines the protocol, including when a Gemini job refers to an existing local YouTube file.
 
 ## Evidence boundary
 

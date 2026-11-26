@@ -1,6 +1,6 @@
 # Durable Gemini execution contract
 
-G3 is implemented and verified offline. G4 exposes the authenticated submission route, lifecycle projection and dashboard. This document records the lifecycle behavior; the [tracker](TRACKER.md) records implementation, tests and publication. It is not evidence of live Google access.
+The Gemini executor runs jobs created through the authenticated Clipping API. See the [dashboard and API contract](GEMINI-DASHBOARD.md).
 
 ## Submission and recovery
 
@@ -10,7 +10,7 @@ Two workers own Gemini jobs. A worker restores the source-owned encrypted URL an
 
 The database records the attempt and submission intent before external work. A global guard on the complete request fingerprint prevents concurrent or unknown work from being replayed through a new source ID or idempotency key. A completed fingerprint is not a permanent lock: normal source-scoped cache eligibility or a genuinely new explicit analysis determines subsequent work.
 
-Requests use the G1 single-attempt client and its fixed deadline. A lease fences completion. Restart recovery quarantines unfinished submitted intent as unknown; it must not infer that silence means a free retry. Deleting or canceling an unknown job does not make its fingerprint safe to replay.
+Requests use the single-attempt Gemini client and its fixed deadline. A lease fences completion. Restart recovery quarantines unfinished submitted intent as unknown; it must not infer that silence means a free retry. Deleting or canceling an unknown job does not make its fingerprint safe to replay.
 
 ## Outcomes and retry policy
 
@@ -21,7 +21,7 @@ Requests use the G1 single-attempt client and its fixed deadline. A lease fences
 | Response received | Persist available usage even when validation fails; no automatic correction inference. |
 | Unknown after submission | Persist uncertainty and prevent automatic replay, including after restart or deletion. |
 
-There is no manual Gemini stage-retry endpoint in this phase. The existing legacy retry helper remains provider-fenced. G4 exposes `retry_safety` states describing automatic lifecycle behavior: `not_submitted_retryable`, `rate_limited_wait`, `response_received_terminal`, `outcome_unknown_no_replay`, `terminal`, or `none`. `retry_at`, when present, is a persisted deadline, not a browser countdown. The dashboard must not offer a manual retry button merely because safe automatic retry remains possible.
+Gemini stage retries are handled by the executor. The API exposes `retry_safety` to describe the automatic retry policy using `not_submitted_retryable`, `rate_limited_wait`, `response_received_terminal`, `outcome_unknown_no_replay`, `terminal`, or `none`. `retry_at`, when present, is a persisted deadline, not a browser countdown. The dashboard must not offer a manual retry button merely because safe automatic retry remains possible.
 
 ## Cancellation, completion and usage
 
