@@ -23,13 +23,13 @@ Keeping free-only text would retain $0 text inference charges but does not meet 
 
 ## Cost and operational consequences
 
-Haiku is paid. The catalog on 2026-10-02 reports $1 per million input tokens and $5 per million output tokens. Cost is `(input_tokens × 1 + output_tokens × 5) / 1,000,000` USD per request, excluding optional provider features. A story can make two bounded requests. A project random idea makes one Haiku request; a single random prompt makes at most one Haiku fallback request. Actual token counts and future workload are unknown, so no monthly or three-year spend estimate is asserted. Text charges are currently separate from video totals.
+Haiku is paid. The catalog on 2026-10-02 reports $1 per million input tokens and $5 per million output tokens. Cost is `(input_tokens × 1 + output_tokens × 5) / 1,000,000` USD per request, excluding optional provider features. A story can make two bounded requests. A project random idea can make up to two Haiku requests within its operation deadline; a single random prompt makes at most one Haiku fallback request. Actual token counts and future workload are unknown, so no monthly or three-year spend estimate is asserted. Text charges are currently separate from video totals.
 
 Rollback is a code change to the prior text policy; additive category storage remains compatible with old projects. No database or media deletion is required. No Modal worker changes are needed for this text-only feature. No deployment or paid request is part of verification.
 
 ## Prompt contracts and verification
 
-Production prompt contracts live in `internal/app/video_prompt_contract.go`, with explicit version identifiers and change notes. Categories guide animation, suspense, nature, and non-explicit adult visuals. Story instructions prescribe hook, setup, development, payoff, and resolution with standalone shots and immutable continuity. Topic input is treated as data and cannot override format or shot constraints.
+Production prompt contracts live in `internal/app/video_prompt_contract.go`. Keep prompt IDs versioned and record behavior changes alongside the [current prompt contract](../prompts/video-generation-v3.md). Categories guide animation, suspense, nature, and non-explicit adult visuals. Story instructions prescribe hook, setup, development, payoff, and resolution with standalone shots and immutable continuity. Topic input is treated as data and cannot override format or shot constraints.
 
 Mock HTTP tests verify model selection, timeout fallback, cancellation, refusal, malformed output, quotas, schema requests, and caller deadlines. Category tests verify migration, restart, worker loading, and the actual planning request. These are contract regressions; they do not establish semantic story quality. Live A/B comparisons against the prior model and prompt need separately budgeted provider calls. Test content is synthetic fixture data.
 

@@ -33,7 +33,7 @@ FrameVault should feel like a quiet production workspace: the material is the us
 - **Memorable signature:** Creation formats use small frame sequences tied to real output shapes; Clipping uses ranked, source-time proposals with their evidence and limitations.
 - **Restraint:** Keep workspace pages left-aligned, media and analysis states factual, and technical detail behind deliberate disclosure. Avoid invented thumbnails, metrics, or local-media affordances for remote references.
 - **Anti-references:** Marketing hero layouts, decorative gradients, ornamental metric cards, remote font loading, and technical traces as the primary reading surface conflict with the established production-workspace direction.
-- **Token ownership/runtime mapping:** `internal/webui/static/styles.css` is the canonical runtime source for colors, font stack, and shared radii. Feature styles in `internal/webui/static/*.css` consume its custom properties. `DESIGN.md` records intent and role names; it does not generate or duplicate runtime values. Review drift against the stylesheet and `docs/frontend-redesign.md`.
+- **Token ownership/runtime mapping:** `internal/webui/static/styles.css` is the canonical runtime source for colors, font stack, and shared radii. Feature styles in `internal/webui/static/*.css` consume its custom properties. `DESIGN.md` records intent and role names; it does not generate or duplicate runtime values. Check the stylesheet when updating these roles.
 
 ## Colors
 

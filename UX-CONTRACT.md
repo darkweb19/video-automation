@@ -1,6 +1,6 @@
 # FrameVault Dashboard UX Contract
 
-This contract records observable behavior for the Clipping workflow. Visual roles and runtime ownership live in [DESIGN.md](DESIGN.md); broader dashboard design evidence is in [docs/frontend-redesign.md](docs/frontend-redesign.md).
+This contract records observable behavior for the Clipping workflow. See [DESIGN.md](DESIGN.md) for visual conventions and stylesheet ownership.
 
 ## Business and API sources
 
@@ -8,7 +8,7 @@ This contract records observable behavior for the Clipping workflow. Visual role
 |---|---|
 | Gemini workflow, source reference, limits, result provenance, and no-acquisition rule | [ADR-005](docs/architecture/005-gemini-clipping.md) and the [Clipping API contract](docs/clipping/GEMINI-DASHBOARD.md#http-contract) |
 | Legacy records and compatibility | [Legacy clipping compatibility](docs/clipping/LEGACY-RETIREMENT.md#compatibility-that-remains) and the authenticated source/job APIs |
-| Dashboard shell, same-origin authentication, existing controls, and accessibility conventions | [AGENTS.md](AGENTS.md) and [docs/frontend-redesign.md](docs/frontend-redesign.md) |
+| Dashboard shell, same-origin authentication, existing controls, and accessibility conventions | [AGENTS.md](AGENTS.md) and [DESIGN.md](DESIGN.md) |
 
 Business and API documents define data policy. This file describes what the browser shows and how it behaves; it does not redefine API validation or provider lifecycle rules.
 
