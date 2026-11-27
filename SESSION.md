@@ -1,3 +1,13 @@
+# Session handoff — 2026-11-27, FrameVault landing and studio access
+
+- Added a responsive FrameVault landing page at `/`, dedicated `/login` and `/signup` pages, and the authenticated studio at `/studio`. The storyboard illustrates the five-scene format. Styling and account interactions use embedded browser assets.
+- FrameVault remains one shared studio. The operator issues single-use, 24-hour invitations with `invite-code`. Members can enroll with a password or Google. Returning Google members use the same verified Google subject. The original default owner password is retired. Fresh installations and owners who still used that password set a password with `recovery-code`. Changed passwords are preserved. Recovery supports an optional password-account username.
+- Work is on the local `feat/landing-and-account-access` branch from `c85d376`. Terra Max authored the public experience. Luna Max agents authored the account backend, studio integration, and regression tests. An independent Luna Max review approved the final changes.
+- Final verification passed with Go 1.22.12. `go test ./... -count=1 -p=1` passed in 71.853s for `internal/app`, and the focused race tests passed in 60.202s. Vet, binary build, module verification, Compose config, all 112 Node UI tests, JavaScript syntax, Python callback regression, and design-context lint passed.
+- Chromium verified layout at 320, 390, 768, and 1440 px, with axe checks at 390 and 1440 px. The local app passed first-run setup, password sign-in, logout, invitation signup, replay rejection, and the cross-site OAuth cancellation and session handoff. Signed Google signup and returning login passed against a local token/JWKS fixture. Live Google sign-in requires `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and the registered callback for `AUTH_BASE_URL` as documented in `README.md`.
+
+---
+
 # Session handoff — 2026-10-16, C2.9 YouTube bot-challenge fail-fast
 
 - User explicitly requested the scoped bot-challenge handling fix, deferring alternative import methods. Branch: `fix/clipper-youtube-import-diagnostics`. Starting HEAD `d4feb54ff29495d4e2bf8d6c98acfdef3dd7768d`.
