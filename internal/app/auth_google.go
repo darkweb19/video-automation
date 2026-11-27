@@ -37,52 +37,39 @@ type googleOIDCEndpoints struct {
 	jwksURL      string
 }
 
-type googleAuthStartWindow struct {
-	count     int
-	expiresAt time.Time
-}
+const googleAuthStartBurst = 30
 
 type googleAuthStartLimiter struct {
-	mu      sync.Mutex
-	windows map[string]googleAuthStartWindow
-	now     func() time.Time
+	mu     sync.Mutex
+	tokens float64
+	last   time.Time
+	now    func() time.Time
 }
 
 func newGoogleAuthStartLimiter() *googleAuthStartLimiter {
-	return &googleAuthStartLimiter{windows: make(map[string]googleAuthStartWindow), now: time.Now}
+	return &googleAuthStartLimiter{tokens: googleAuthStartBurst, now: time.Now}
 }
 
-func (l *googleAuthStartLimiter) allow(key string) bool {
+func (l *googleAuthStartLimiter) allow() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.now == nil {
 		l.now = time.Now
 	}
-	if l.windows == nil {
-		l.windows = make(map[string]googleAuthStartWindow)
-	}
 	now := l.now()
-	for ip, window := range l.windows {
-		if !window.expiresAt.After(now) {
-			delete(l.windows, ip)
+	if l.last.IsZero() {
+		l.last = now
+	} else if elapsed := now.Sub(l.last).Seconds(); elapsed > 0 {
+		l.tokens += elapsed // one token refilled per second
+		if l.tokens > googleAuthStartBurst {
+			l.tokens = googleAuthStartBurst
 		}
+		l.last = now
 	}
-	if key == "" {
-		key = "unknown"
-	}
-	window := l.windows[key]
-	if !window.expiresAt.After(now) {
-		if _, exists := l.windows[key]; !exists && len(l.windows) >= 4096 {
-			return false
-		}
-		window = googleAuthStartWindow{expiresAt: now.Add(15 * time.Minute)}
-	}
-	if window.count >= 10 {
-		l.windows[key] = window
+	if l.tokens < 1 {
 		return false
 	}
-	window.count++
-	l.windows[key] = window
+	l.tokens--
 	return true
 }
 
@@ -177,6 +164,14 @@ func (a *dashboardApp) googleProviderContext(ctx context.Context) (context.Conte
 	return ctx, provider
 }
 
+func googleOAuthEndpoint(provider *oidc.Provider) oauth2.Endpoint {
+	endpoint := provider.Endpoint()
+	// Google accepts client credentials in the form body. Pin this documented
+	// style so authorization does not need an auth-style probe against Google.
+	endpoint.AuthStyle = oauth2.AuthStyleInParams
+	return endpoint
+}
+
 func (a *dashboardApp) googleAuthStart(w http.ResponseWriter, r *http.Request) {
 	if !mutationAllowed(w, r) {
 		return
@@ -191,10 +186,6 @@ func (a *dashboardApp) googleAuthStart(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.googleStartLimiter == nil {
 		a.googleStartLimiter = newGoogleAuthStartLimiter()
-	}
-	if !a.googleStartLimiter.allow(clientIP(r)) {
-		writeError(w, http.StatusTooManyRequests, "too many Google sign-in attempts; try again later")
-		return
 	}
 	if !requestOriginMatchesAuthBaseURL(r, a.googleAuth.baseURL) {
 		writeError(w, http.StatusConflict, "Open this studio at its configured public URL to use Google sign-in")
@@ -213,6 +204,10 @@ func (a *dashboardApp) googleAuthStart(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "invalid or expired invitation code")
 			return
 		}
+	}
+	if !a.googleStartLimiter.allow() {
+		writeError(w, http.StatusTooManyRequests, "too many Google sign-in attempts; try again later")
+		return
 	}
 	redirectURI := a.googleAuth.redirectURI()
 	ctx, cancel := context.WithTimeout(r.Context(), googleAuthHTTPTimeout)
@@ -269,7 +264,7 @@ func (a *dashboardApp) googleAuthStart(w http.ResponseWriter, r *http.Request) {
 		ClientID:     a.googleAuth.clientID,
 		ClientSecret: a.googleAuth.clientSecret,
 		RedirectURL:  redirectURI,
-		Endpoint:     provider.Endpoint(),
+		Endpoint:     googleOAuthEndpoint(provider),
 		Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
 	}
 	authorizationURL := oauthConfig.AuthCodeURL(state,
@@ -340,7 +335,7 @@ func (a *dashboardApp) googleAuthCallback(w http.ResponseWriter, r *http.Request
 		ClientID:     a.googleAuth.clientID,
 		ClientSecret: a.googleAuth.clientSecret,
 		RedirectURL:  flow.RedirectURI,
-		Endpoint:     provider.Endpoint(),
+		Endpoint:     googleOAuthEndpoint(provider),
 		Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
 	}
 	token, err := oauthConfig.Exchange(providerCtx, code, oauth2.VerifierOption(verifier))
