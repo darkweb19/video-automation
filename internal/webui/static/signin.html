@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f8">
+  <title>Sign in — FrameVault</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  <link rel="stylesheet" href="/static/public.css">
+  <script src="/static/account.js" defer></script>
+</head>
+<body class="account-page" data-account-page="signin">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="account-layout">
+    <aside class="account-art" aria-label="FrameVault">
+      <img class="account-art-image" src="/static/shoreline.webp" width="1440" height="810" alt="">
+      <div class="account-art-overlay"></div>
+      <div class="account-art-content"><a class="wordmark wordmark-light" href="/" aria-label="FrameVault home"><img src="/static/logo.png" width="38" height="38" alt=""><span>FrameVault<span class="wordmark-dot">.</span></span></a><div class="account-art-copy"><span>FRAMEVAULT</span><h2>A studio for<br>stories in <em>motion.</em></h2><p>Make a clip or bring a five-scene story to life.</p></div></div>
+    </aside>
+    <main class="account-main" id="main-content">
+      <div class="account-mobile-brand"><a class="wordmark" href="/" aria-label="FrameVault home"><img src="/static/logo.png" width="36" height="36" alt=""><span>FrameVault<span class="wordmark-dot">.</span></span></a></div>
+      <a class="back-home" href="/"><span>Back to home</span></a>
+      <div class="account-card">
+        <section id="signin-panel" aria-labelledby="signin-title">
+          <h1 id="signin-title">Sign in<span>.</span></h1><p class="account-intro">Sign in to pick up where you left off.</p>
+          <p class="account-feedback" id="signin-status" role="status"></p>
+          <p class="account-feedback account-error" id="signin-error" role="alert"></p>
+          <button class="button button-google account-action" id="google-signin" type="button" disabled><svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.63-.06-1.25-.18-1.85H12v3.51h5.25a4.5 4.5 0 0 1-1.95 2.95v2.4h3.16c1.85-1.7 2.89-4.2 2.89-7.01Z"/><path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.46-2.35l-3.16-2.4c-.88.59-2 .94-3.3.94-2.54 0-4.69-1.71-5.46-4.02H3.28v2.48A9.75 9.75 0 0 0 12 21.75Z"/><path fill="#FBBC05" d="M6.54 13.92a5.86 5.86 0 0 1 0-3.84V7.6H3.28a9.75 9.75 0 0 0 0 8.8l3.26-2.48Z"/><path fill="#EA4335" d="M12 6.06c1.43 0 2.72.49 3.73 1.45l2.8-2.8A9.44 9.44 0 0 0 12 2.25 9.75 9.75 0 0 0 3.28 7.6l3.26 2.48c.77-2.31 2.92-4.02 5.46-4.02Z"/></svg><span class="button-label">Continue with Google</span></button>
+          <p class="google-note" id="google-note" aria-live="polite">Checking Google sign-in…</p>
+          <div class="divider"><span>or continue with your username</span></div>
+          <noscript><p class="account-feedback account-error">JavaScript is required to sign in.</p></noscript><form id="signin-form" method="post" action="/api/login" novalidate>
+            <div class="account-field"><label for="signin-username">Username</label><input id="signin-username" name="username" autocomplete="username" aria-describedby="signin-username-error" required><p class="field-error" id="signin-username-error"></p></div>
+            <div class="account-field"><div class="field-heading"><label for="signin-password">Password</label><button class="inline-action" id="show-recovery" type="button">Set up or reset password</button></div><div class="password-control"><input id="signin-password" name="password" type="password" autocomplete="current-password" aria-describedby="signin-password-error" required><button type="button" class="password-toggle" data-toggle-password="signin-password" aria-label="Show password" aria-pressed="false">Show</button></div><p class="field-error" id="signin-password-error"></p></div>
+            <button class="button button-dark button-wide account-action" type="submit"><span class="button-label">Sign in</span></button>
+          </form>
+          <p class="account-switch">New to FrameVault? <a href="/signup">Create an account</a></p>
+        </section>
+        <section id="recovery-panel" aria-labelledby="recovery-title" hidden>
+          <button class="back-to-signin" id="hide-recovery" type="button">Back to sign in</button>
+          <h1 id="recovery-title">Set up or reset your password<span>.</span></h1><p class="account-intro">To set or reset your password, generate a one-time code in the server terminal. It expires after 15 minutes.</p>
+          <div class="recovery-commands"><div><span>LOCAL</span><code>go run ./cmd/video-automation recovery-code</code></div><div><span>DOCKER</span><code>docker compose exec video-automation /app/video-automation recovery-code</code></div></div>
+          <p class="account-feedback account-error" id="recovery-error" role="alert"></p>
+          <noscript><p class="account-feedback account-error">JavaScript is required to reset your password.</p></noscript><form id="recovery-form" method="post" action="/api/password/recover" novalidate>
+            <div class="account-field"><label for="recovery-username">Username</label><input id="recovery-username" name="username" autocomplete="username" aria-describedby="recovery-username-error" required><p class="field-error" id="recovery-username-error"></p></div>
+            <div class="account-field"><label for="recovery-code">One-time code</label><input id="recovery-code" name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false" aria-describedby="recovery-code-error" required><p class="field-error" id="recovery-code-error"></p></div>
+            <div class="account-field"><label for="recovery-password">New password</label><div class="password-control"><input id="recovery-password" name="new_password" type="password" autocomplete="new-password" aria-describedby="recovery-password-help recovery-password-error" required><button type="button" class="password-toggle" data-toggle-password="recovery-password" aria-label="Show new password" aria-pressed="false">Show</button></div><p class="field-help" id="recovery-password-help">Use 10–200 characters.</p><p class="field-error" id="recovery-password-error"></p></div>
+            <div class="account-field"><label for="recovery-confirm">Confirm new password</label><div class="password-control"><input id="recovery-confirm" name="confirm_password" type="password" autocomplete="new-password" aria-describedby="recovery-confirm-error" required><button type="button" class="password-toggle" data-toggle-password="recovery-confirm" aria-label="Show confirmed password" aria-pressed="false">Show</button></div><p class="field-error" id="recovery-confirm-error"></p></div>
+            <button class="button button-dark button-wide account-action" type="submit"><span class="button-label">Set password</span></button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
