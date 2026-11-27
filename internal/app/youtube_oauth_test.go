@@ -233,7 +233,7 @@ func assertYouTubeOAuthError(t *testing.T, recorder *httptest.ResponseRecorder, 
 	assertYouTubeOAuthCallbackHeaders(t, recorder)
 	location := recorder.Header().Get("Location")
 	parsed, err := url.Parse(location)
-	if err != nil || parsed.Query().Get("youtube") != "error" || parsed.Query().Get("youtube_reason") != wantReason {
+	if err != nil || parsed.Path != "/studio" || parsed.Query().Get("youtube") != "error" || parsed.Query().Get("youtube_reason") != wantReason {
 		t.Fatalf("OAuth error redirect=%q parseErr=%v, want reason %q", location, err, wantReason)
 	}
 	for _, secret := range secrets {
@@ -289,7 +289,7 @@ func TestYouTubeOAuthLaxCallbackBridgeUsesPKCEAndConsumesStateOnce(t *testing.T)
 		t.Fatal("cross-site callback unexpectedly authenticated with the dashboard cookie")
 	}
 	assertYouTubeOAuthCallbackHeaders(t, recorder)
-	if recorder.Header().Get("Location") != "/?youtube=connected" || strings.Contains(recorder.Body.String(), attempt.state) || strings.Contains(recorder.Body.String(), verifier) || strings.Contains(recorder.Body.String(), f.clientSecret) {
+	if recorder.Header().Get("Location") != "/studio?youtube=connected" || strings.Contains(recorder.Body.String(), attempt.state) || strings.Contains(recorder.Body.String(), verifier) || strings.Contains(recorder.Body.String(), f.clientSecret) {
 		t.Fatalf("successful callback response location=%q body=%q", recorder.Header().Get("Location"), recorder.Body.String())
 	}
 	if f.tokenCalls != 1 || f.channelCalls != 1 || f.channelAuth != "Bearer "+testYouTubeAccessToken {

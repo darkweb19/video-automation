@@ -3,10 +3,13 @@ package app
 import (
 	"net"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
 )
+
+var signupUsernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$`)
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +88,77 @@ func (a *dashboardApp) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "unable to log in")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"username": username, "must_change_password": mustChange})
+	writeJSON(w, http.StatusOK, map[string]any{"username": username, "display_name": username, "must_change_password": mustChange, "has_password": true})
+}
+
+func (a *dashboardApp) signup(w http.ResponseWriter, r *http.Request) {
+	if !mutationAllowed(w, r) || !isJSON(r.Header.Get("Content-Type")) {
+		if !isJSON(r.Header.Get("Content-Type")) {
+			writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+		}
+		return
+	}
+	if a.limiter == nil {
+		a.limiter = newLoginThrottle()
+	}
+	ip := clientIP(r)
+	if !a.limiter.Allow(ip) {
+		writeError(w, http.StatusTooManyRequests, "too many sign-up attempts; try again later")
+		return
+	}
+	var input struct {
+		Username   string `json:"username"`
+		Password   string `json:"password"`
+		InviteCode string `json:"invite_code"`
+	}
+	if decodeJSONBody(w, r, &input) != nil {
+		return
+	}
+	username := strings.ToLower(strings.TrimSpace(input.Username))
+	if !signupUsernamePattern.MatchString(username) {
+		a.limiter.Failed(ip)
+		writeError(w, http.StatusBadRequest, "username must be 3–32 letters, numbers, dots, underscores or hyphens and start with a letter or number")
+		return
+	}
+	if len(input.Password) < 10 || len(input.Password) > 200 {
+		a.limiter.Failed(ip)
+		writeError(w, http.StatusBadRequest, "password must be 10–200 bytes")
+		return
+	}
+	inviteHash := authInviteCodeHash(input.InviteCode)
+	if inviteHash == "" || !a.store.AuthInviteValid(inviteHash, time.Now().Unix()) {
+		a.limiter.Failed(ip)
+		writeError(w, http.StatusForbidden, "invalid or expired invitation code")
+		return
+	}
+	passwordHash, err := hashPassword(input.Password)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "unable to create account")
+		return
+	}
+	credential, err := a.security.newSessionCredential()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "unable to create account")
+		return
+	}
+	err = a.store.RegisterUserWithInvite(inviteHash, username, passwordHash, credential.hash, credential.expiresAt.Unix(), time.Now().Unix())
+	if err != nil {
+		switch err {
+		case errInvalidInvite:
+			a.limiter.Failed(ip)
+			writeError(w, http.StatusForbidden, "invalid or expired invitation code")
+		case errUsernameExists:
+			a.limiter.Failed(ip)
+			writeError(w, http.StatusConflict, "username is already in use")
+		default:
+			a.logger.Error("account creation failed")
+			writeError(w, http.StatusInternalServerError, "unable to create account")
+		}
+		return
+	}
+	a.limiter.Succeeded(ip)
+	a.security.setSessionCookie(w, r, credential)
+	writeJSON(w, http.StatusCreated, map[string]any{"username": username, "display_name": username, "must_change_password": false, "has_password": true})
 }
 
 func (a *dashboardApp) session(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +167,21 @@ func (a *dashboardApp) session(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"username": identity.Username, "must_change_password": identity.MustChangePassword})
+	writeJSON(w, http.StatusOK, sessionResponse(identity))
+}
+
+func sessionResponse(identity SessionIdentity) map[string]any {
+	displayName := identity.DisplayName
+	if displayName == "" {
+		displayName = identity.Username
+	}
+	return map[string]any{
+		"username":             identity.Username,
+		"display_name":         displayName,
+		"email":                identity.Email,
+		"must_change_password": identity.MustChangePassword,
+		"has_password":         identity.HasPassword,
+	}
 }
 
 func (a *dashboardApp) recoverPassword(w http.ResponseWriter, r *http.Request) {

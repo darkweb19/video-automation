@@ -17,13 +17,10 @@ import (
 // Run starts the video automation service and handles its command-line modes.
 func Run() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	mode := ""
-	if len(os.Args) > 1 {
-		if len(os.Args) != 2 || (os.Args[1] != "recovery-code" && os.Args[1] != "storage-path") {
-			fmt.Fprintln(os.Stderr, "usage: video-automation [recovery-code|storage-path]")
-			os.Exit(2)
-		}
-		mode = os.Args[1]
+	mode, recoveryUsername, validCommand := parseRuntimeCommand(os.Args[1:])
+	if !validCommand {
+		fmt.Fprintln(os.Stderr, "usage: video-automation [storage-path|invite-code|recovery-code [username]]")
+		os.Exit(2)
 	}
 	storage, err := resolveRuntimeStorage(os.Getenv, os.ReadFile)
 	if err != nil {
@@ -51,18 +48,38 @@ func Run() {
 	}
 	defer store.Close()
 	_ = os.Chmod(filepath.Join(dataDir, "app.db"), 0o600)
-	initialHash, err := hashPassword("Sujan@123")
-	if err != nil || store.EnsureUser("sujanshrestha", initialHash) != nil {
+	placeholderPassword, err := newYouTubeOpaqueToken()
+	if err != nil {
+		logger.Error("initial user setup failed")
+		os.Exit(1)
+	}
+	initialHash, err := hashPassword(placeholderPassword)
+	if err != nil || store.EnsureUser(bootstrapUsername, initialHash) != nil {
+		logger.Error("initial user setup failed")
+		os.Exit(1)
+	}
+	if err := store.RetireLegacyBootstrapPassword(bootstrapUsername, legacyBootstrapPassword, initialHash); err != nil {
 		logger.Error("initial user setup failed")
 		os.Exit(1)
 	}
 	if mode == "recovery-code" {
-		code, err := generateRecoveryCode()
-		if err != nil || store.CreateRecoveryCode("sujanshrestha", recoveryCodeHash(code), time.Now().Add(recoveryCodeLifetime).Unix()) != nil {
+		hasPassword, passwordErr := store.HasPassword(recoveryUsername)
+		code, codeErr := generateRecoveryCode()
+		if passwordErr != nil || !hasPassword || codeErr != nil || store.CreateRecoveryCode(recoveryUsername, recoveryCodeHash(code), time.Now().Add(recoveryCodeLifetime).Unix()) != nil {
 			fmt.Fprintln(os.Stderr, "unable to generate recovery code")
 			os.Exit(1)
 		}
 		fmt.Printf("One-time recovery code: %s\nExpires in 15 minutes. Generating another code invalidates this one.\n", code)
+		return
+	}
+	if mode == "invite-code" {
+		code, codeErr := generateRecoveryCode()
+		now := time.Now()
+		if codeErr != nil || store.CreateAuthInvite(authInviteCodeHash(code), now.Unix(), now.Add(authInviteLifetime).Unix()) != nil {
+			fmt.Fprintln(os.Stderr, "unable to generate invitation code")
+			os.Exit(1)
+		}
+		fmt.Printf("One-time invitation code: %s\nExpires in 24 hours. Generating another code creates an additional invitation.\n", code)
 		return
 	}
 	security, err := NewSecurity(store)
@@ -107,5 +124,19 @@ func Run() {
 	defer cancel()
 	if err := server.Shutdown(stop); err != nil {
 		logger.Error("server shutdown failed", "error", err)
+	}
+}
+
+func parseRuntimeCommand(args []string) (mode, recoveryUsername string, ok bool) {
+	recoveryUsername = bootstrapUsername
+	switch {
+	case len(args) == 0:
+		return "", recoveryUsername, true
+	case len(args) == 1 && (args[0] == "recovery-code" || args[0] == "invite-code" || args[0] == "storage-path"):
+		return args[0], recoveryUsername, true
+	case len(args) == 2 && args[0] == "recovery-code" && strings.TrimSpace(args[1]) != "":
+		return args[0], strings.TrimSpace(args[1]), true
+	default:
+		return "", recoveryUsername, false
 	}
 }

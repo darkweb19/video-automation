@@ -432,7 +432,7 @@ func (a *dashboardApp) youtubeOAuthCallback(w http.ResponseWriter, r *http.Reque
 		}
 		return
 	}
-	http.Redirect(w, r, "/?youtube=connected", http.StatusSeeOther)
+	http.Redirect(w, r, "/studio?youtube=connected", http.StatusSeeOther)
 }
 
 func clearYouTubeOAuthCookie(w http.ResponseWriter, _ *http.Request, secure bool) {
@@ -448,7 +448,7 @@ func redirectYouTubeOAuth(w http.ResponseWriter, r *http.Request, reason string)
 		reason = "provider_error"
 	}
 	query := url.Values{"youtube": {"error"}, "youtube_reason": {reason}}
-	http.Redirect(w, r, "/?"+query.Encode(), http.StatusSeeOther)
+	http.Redirect(w, r, "/studio?"+query.Encode(), http.StatusSeeOther)
 }
 
 func singleQueryValue(r *http.Request, name string) string {

@@ -3,6 +3,7 @@ package app
 import (
 	"log/slog"
 	"net/http"
+	"os"
 
 	"video-automation/internal/webui"
 )
@@ -16,6 +17,10 @@ type dashboardApp struct {
 	baseURL                   string
 	callbackBaseURL           string
 	videoCallbackBaseURL      string
+	googleAuth                googleAuthConfig
+	googleOIDCEndpoints       *googleOIDCEndpoints
+	googleOAuthHTTPClient     *http.Client
+	googleStartLimiter        *googleAuthStartLimiter
 	youtubeHTTPClient         *http.Client
 	youtubeOAuthTokenEndpoint string
 	youtubeDataAPIOrigin      string
@@ -28,7 +33,7 @@ func NewDashboardHandler(store *Store, security *Security, logger *slog.Logger) 
 	if logger == nil {
 		logger = slog.Default()
 	}
-	app := &dashboardApp{store: store, security: security, logger: logger, vault: newVaultRuntime(), clippingAcquisition: NewClippingAcquisition(store, security), callbackBaseURL: configuredCallbackBaseURL(), videoCallbackBaseURL: configuredVideoCallbackBaseURL(), limiter: newLoginThrottle(), recoveryLimiter: newLoginThrottle()}
+	app := &dashboardApp{store: store, security: security, logger: logger, vault: newVaultRuntime(), clippingAcquisition: NewClippingAcquisition(store, security), callbackBaseURL: configuredCallbackBaseURL(), videoCallbackBaseURL: configuredVideoCallbackBaseURL(), googleAuth: googleAuthConfigFromEnv(os.Getenv), googleStartLimiter: newGoogleAuthStartLimiter(), limiter: newLoginThrottle(), recoveryLimiter: newLoginThrottle()}
 	return newDashboardHandler(app)
 }
 
@@ -50,12 +55,21 @@ func newDashboardHandler(app *dashboardApp) http.Handler {
 	if app.recoveryLimiter == nil {
 		app.recoveryLimiter = newLoginThrottle()
 	}
+	if app.googleStartLimiter == nil {
+		app.googleStartLimiter = newGoogleAuthStartLimiter()
+	}
 	if err := store.RecoverInterruptedProjectDeletes(); err != nil {
 		logger.Error("recover interrupted project deletions failed")
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", app.index)
+	mux.HandleFunc("GET /{$}", app.landing)
+	mux.HandleFunc("GET /login", app.signInPage)
+	mux.HandleFunc("GET /signup", app.signUpPage)
+	mux.HandleFunc("GET /studio", app.index)
 	mux.HandleFunc("GET /static/app.js", app.static("static/app.js", "application/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /static/account.js", app.static("static/account.js", "application/javascript; charset=utf-8"))
+	mux.HandleFunc("GET /static/public.css", app.static("static/public.css", "text/css; charset=utf-8"))
+	mux.HandleFunc("GET /static/shoreline.webp", app.static("static/shoreline.webp", "image/webp"))
 	mux.HandleFunc("GET /static/logo.png", app.static("static/logo.png", "image/png"))
 	mux.HandleFunc("GET /static/styles.css", app.static("static/styles.css", "text/css; charset=utf-8"))
 	mux.HandleFunc("GET /static/model-picker.css", app.static("static/model-picker.css", "text/css; charset=utf-8"))
@@ -70,6 +84,10 @@ func newDashboardHandler(app *dashboardApp) http.Handler {
 	mux.HandleFunc("POST /api/provider-callbacks/modal", app.modalCompletionCallback)
 	mux.HandleFunc("POST /api/video-callbacks/{id}", app.videoCallback)
 	mux.HandleFunc("POST /api/login", app.login)
+	mux.HandleFunc("POST /api/signup", app.signup)
+	mux.HandleFunc("GET /api/auth/options", app.authOptions)
+	mux.HandleFunc("POST /api/auth/google/start", app.googleAuthStart)
+	mux.HandleFunc("GET /api/auth/google/callback", app.googleAuthCallback)
 	mux.HandleFunc("POST /api/password/recover", app.recoverPassword)
 	mux.HandleFunc("GET /api/session", app.session)
 	mux.Handle("POST /api/logout", app.requireAuth(http.HandlerFunc(app.logout)))
@@ -148,11 +166,23 @@ func newDashboardHandler(app *dashboardApp) http.Handler {
 }
 
 func (a *dashboardApp) index(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
+	if r.URL.Path != "/studio" {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
 	a.static("static/index.html", "text/html; charset=utf-8")(w, r)
+}
+
+func (a *dashboardApp) landing(w http.ResponseWriter, r *http.Request) {
+	a.static("static/landing.html", "text/html; charset=utf-8")(w, r)
+}
+
+func (a *dashboardApp) signInPage(w http.ResponseWriter, r *http.Request) {
+	a.static("static/signin.html", "text/html; charset=utf-8")(w, r)
+}
+
+func (a *dashboardApp) signUpPage(w http.ResponseWriter, r *http.Request) {
+	a.static("static/signup.html", "text/html; charset=utf-8")(w, r)
 }
 
 func (a *dashboardApp) static(name, contentType string) http.HandlerFunc {
