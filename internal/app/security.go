@@ -36,6 +36,15 @@ type Security struct {
 type SessionIdentity struct {
 	Username           string
 	MustChangePassword bool
+	HasPassword        bool
+	Email              string
+	DisplayName        string
+}
+
+type sessionCredential struct {
+	value     string
+	hash      string
+	expiresAt time.Time
 }
 
 func NewSecurity(store *Store) (*Security, error) {
@@ -166,17 +175,32 @@ func recoveryCodeHash(code string) string {
 }
 
 func (s *Security) NewSession(w http.ResponseWriter, r *http.Request, username string) error {
+	credential, err := s.newSessionCredential()
+	if err != nil {
+		return err
+	}
+	if err := s.store.CreateSession(credential.hash, username, credential.expiresAt.Unix()); err != nil {
+		return err
+	}
+	s.setSessionCookie(w, r, credential)
+	return nil
+}
+
+func (s *Security) newSessionCredential() (sessionCredential, error) {
 	raw := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, raw); err != nil {
-		return err
+		return sessionCredential{}, err
 	}
 	token := base64.RawURLEncoding.EncodeToString(raw)
-	expires := time.Now().Add(sessionLifetime)
-	if err := s.store.CreateSession(tokenHash(token), username, expires.Unix()); err != nil {
-		return err
-	}
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: token, Path: "/", Expires: expires, MaxAge: int(sessionLifetime.Seconds()), HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
-	return nil
+	return sessionCredential{value: token, hash: tokenHash(token), expiresAt: time.Now().Add(sessionLifetime)}, nil
+}
+
+func (s *Security) setSessionCookie(w http.ResponseWriter, r *http.Request, credential sessionCredential) {
+	s.setSessionCookieSecure(w, credential, r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https")
+}
+
+func (s *Security) setSessionCookieSecure(w http.ResponseWriter, credential sessionCredential, secure bool) {
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: credential.value, Path: "/", Expires: credential.expiresAt, MaxAge: int(sessionLifetime.Seconds()), HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: secure})
 }
 
 func (s *Security) SessionUser(r *http.Request) (string, bool) {
@@ -189,8 +213,8 @@ func (s *Security) Session(r *http.Request) (SessionIdentity, bool) {
 	if err != nil || len(cookie.Value) < 32 {
 		return SessionIdentity{}, false
 	}
-	username, mustChange, err := s.store.SessionUser(tokenHash(cookie.Value), time.Now().Unix())
-	return SessionIdentity{Username: username, MustChangePassword: mustChange}, err == nil
+	identity, err := s.store.SessionData(tokenHash(cookie.Value), time.Now().Unix())
+	return identity, err == nil
 }
 
 func (s *Security) Logout(w http.ResponseWriter, r *http.Request) {
