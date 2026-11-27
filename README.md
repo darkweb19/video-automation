@@ -2,7 +2,7 @@
 
 FrameVault is a self-hosted dashboard for generating videos, importing footage for clipping analysis, and storing media locally. It is a Go service with a plain JavaScript dashboard, SQLite metadata, and a persistent `/data` volume.
 
-Jump to [Quick start](#quick-start), [Create videos](#create-videos), [Clipping](#use-clipping), [YouTube uploads](#upload-to-youtube), [Data and security](#data-and-security), or [Development](#development). See the [documentation index](docs/README.md) for operator guides and architecture notes.
+Jump to [Quick start](#quick-start), [Studio access](#studio-access), [Create videos](#create-videos), [Clipping](#use-clipping), [YouTube uploads](#upload-to-youtube), [Data and security](#data-and-security), or [Development](#development). See the [documentation index](docs/README.md) for operator guides and architecture notes.
 
 ## What works today
 
@@ -22,14 +22,13 @@ Install Docker with Compose, then start the app:
 docker compose up -d --build
 ```
 
-Open <http://localhost:8080> and sign in with the first-run account:
+Open <http://localhost:8080> to see the landing page. If you already set a password, choose **Sign in** and use your existing account. On a fresh installation or an upgrade that still used the original default password, generate a one-time setup code:
 
-```text
-Username: sujanshrestha
-Password: Sujan@123
+```bash
+docker compose exec --user app video-automation /app/video-automation recovery-code
 ```
 
-Change the password immediately in **Settings**. Add and test an OpenRouter key there; projects need it for story planning even when Modal is selected for video. Choose a video provider in **Settings > Video generation**. To use Modal, deploy a worker and add its endpoint and key under **Modal accounts**. New Modal jobs also need the dashboard's public HTTPS origin for callbacks:
+On the sign-in page, open **Set up or reset password**, enter the username `sujanshrestha` and the setup code, and choose a password. The setup code expires after 15 minutes. After signing in, add and test an OpenRouter key in **Settings**. Projects need it for story planning even when Modal is selected for video. Choose a video provider in **Settings > Video generation**. To use Modal, deploy a worker and add its endpoint and key under **Modal accounts**. New Modal jobs also need the dashboard's public HTTPS origin for callbacks:
 
 ```bash
 VIDEO_CALLBACK_BASE_URL="https://video.example.com" docker compose up -d --build
@@ -45,6 +44,26 @@ docker compose logs -f video-automation
 ```
 
 Stop the app without deleting its data with `docker compose down`.
+
+## Studio access
+
+Each FrameVault installation is one shared studio. Studio members have access to shared media, jobs, and settings. Give invitation codes only to people you trust with those resources.
+
+Generate an invitation from the server:
+
+```bash
+docker compose exec --user app video-automation /app/video-automation invite-code
+```
+
+For a native installation, run `go run ./cmd/video-automation invite-code` with the same `DATA_DIR` as the server. A code expires after 24 hours and can create one account. Share it privately. Recipients open **Create an account**, enter the code, and choose a username and password or continue with Google when enabled.
+
+### Enable Google sign-in
+
+1. In Google Cloud Console, configure the OAuth consent screen and create an OAuth client of type **Web application**. If the consent screen is in testing, add the invited Google accounts as test users.
+2. Register the exact redirect URI `<AUTH_BASE_URL>/api/auth/google/callback`. For example, use `https://studio.example.com/api/auth/google/callback` on a hosted instance or `http://localhost:8080/api/auth/google/callback` for local development.
+3. Set `AUTH_BASE_URL` to the studio origin with no path. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the server environment, then restart FrameVault. For Compose, these can come from your shell or an untracked `.env` file. If an HTTPS reverse proxy terminates TLS, preserve the public `Host` and forward `X-Forwarded-Proto: https`.
+
+The first Google sign-in requires an invitation. Returning members can sign in with the same Google account. Configure YouTube channel access separately in **Settings > YouTube**.
 
 ## Create videos
 
@@ -87,7 +106,7 @@ docker run --rm -v video_automation_data:/data -v "$PWD":/backup alpine:3.24 tar
 docker compose start video-automation
 ```
 
-The default Compose binding is `127.0.0.1:8080`. For public access, put an HTTPS reverse proxy in front of it and keep the app bound to localhost. Change the initial password before adding credentials, and use HTTPS outside a trusted local network. See [Railway persistence](docs/architecture/003-railway-persistence.md) for the persistent-volume requirements on Railway.
+The default Compose binding is `127.0.0.1:8080`. For public access, put an HTTPS reverse proxy in front of it and keep the app bound to localhost. Use HTTPS outside a trusted local network. See [Railway persistence](docs/architecture/003-railway-persistence.md) for the persistent-volume requirements on Railway.
 
 For Docker, generate a one-time password recovery code with:
 
@@ -95,7 +114,9 @@ For Docker, generate a one-time password recovery code with:
 docker compose exec --user app video-automation /app/video-automation recovery-code
 ```
 
-Enter it under **Forgot password?** on the sign-in screen. It expires after 15 minutes and can be used once.
+Enter it under **Set up or reset password** on the sign-in page. It expires after 15 minutes and can be used once.
+
+To reset a studio member’s password, append their username to the command. For native installations, use `go run ./cmd/video-automation recovery-code [username]` with the server’s `DATA_DIR`. Members who joined with Google recover access through their Google Account.
 
 ## Development
 

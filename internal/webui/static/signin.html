@@ -38,7 +38,7 @@
         <section id="recovery-panel" aria-labelledby="recovery-title" hidden>
           <button class="back-to-signin" id="hide-recovery" type="button">Back to sign in</button>
           <h1 id="recovery-title">Set up or reset your password<span>.</span></h1><p class="account-intro">To set or reset your password, generate a one-time code in the server terminal. It expires after 15 minutes.</p>
-          <div class="recovery-commands"><div><span>LOCAL</span><code>go run ./cmd/video-automation recovery-code</code></div><div><span>DOCKER</span><code>docker compose exec video-automation /app/video-automation recovery-code</code></div></div>
+          <div class="recovery-commands"><div><span>LOCAL</span><code>go run ./cmd/video-automation recovery-code</code></div><div><span>DOCKER</span><code>docker compose exec video-automation /app/video-automation recovery-code</code></div><p class="field-help">To reset a member account, add its exact username after either command.</p></div>
           <p class="account-feedback account-error" id="recovery-error" role="alert"></p>
           <noscript><p class="account-feedback account-error">JavaScript is required to reset your password.</p></noscript><form id="recovery-form" method="post" action="/api/password/recover" novalidate>
             <div class="account-field"><label for="recovery-username">Username</label><input id="recovery-username" name="username" autocomplete="username" aria-describedby="recovery-username-error" required><p class="field-error" id="recovery-username-error"></p></div>

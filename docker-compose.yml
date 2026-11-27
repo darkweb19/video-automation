@@ -31,6 +31,11 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       # Optional first-run bootstrap only. Prefer the authenticated Settings UI.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Optional Google OpenID Connect sign-in. Register
+      # ${AUTH_BASE_URL}/api/auth/google/callback as an authorized redirect URI.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-}
     volumes:
       - video_automation_data:/data
     depends_on:
