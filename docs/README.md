@@ -14,8 +14,9 @@ Start with the [project README](../README.md) and the [local setup guide](../SET
 
 ## Other references
 
+- [Studio access, invitations, recovery, and Google sign-in](STUDIO-ACCESS.md)
 - [Architecture decisions](architecture/)
-- [Dashboard design](../DESIGN.md) and [clipping interaction contract](../UX-CONTRACT.md)
+- [Dashboard design](../DESIGN.md) and [access and clipping interaction contract](../UX-CONTRACT.md)
 - [Versioned generation prompts](prompts/)
 - [Modal worker API](../workers/modal/README.md)
 - [Manual YouTube upload](youtube-upload-ui.md)

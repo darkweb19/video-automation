@@ -1,6 +1,6 @@
 # FrameVault Dashboard UX Contract
 
-This contract records observable behavior for the Clipping workflow. See [DESIGN.md](DESIGN.md) for visual conventions and stylesheet ownership.
+This contract records observable behavior for studio access and the Clipping workflow. See [DESIGN.md](DESIGN.md) for visual conventions and stylesheet ownership.
 
 ## Business and API sources
 
@@ -9,8 +9,17 @@ This contract records observable behavior for the Clipping workflow. See [DESIGN
 | Gemini workflow, source reference, limits, result provenance, and no-acquisition rule | [ADR-005](docs/architecture/005-gemini-clipping.md) and the [Clipping API contract](docs/clipping/GEMINI-DASHBOARD.md#http-contract) |
 | Legacy records and compatibility | [Legacy clipping compatibility](docs/clipping/LEGACY-RETIREMENT.md#compatibility-that-remains) and the authenticated source/job APIs |
 | Dashboard shell, same-origin authentication, existing controls, and accessibility conventions | [AGENTS.md](AGENTS.md) and [DESIGN.md](DESIGN.md) |
+| Shared studio membership, invitations, recovery, and Google sign-in | [Studio access](docs/STUDIO-ACCESS.md) and the account handlers in `internal/app/` |
 
 Business and API documents define data policy. This file describes what the browser shows and how it behaves; it does not redefine API validation or provider lifecycle rules.
+
+## Studio access
+
+- `/` is the public landing page. `/login` and `/signup` contain the account forms. `/studio` is the authenticated workspace.
+- Sign-in accepts the existing username and password, with inline validation and a pending state. Successful sign-in opens the studio. Password setup and recovery use a one-time code and return the user to sign-in after success.
+- Signup requires an invitation. The form explains that members share work and settings, normalizes new usernames to lowercase, and displays actionable errors. The server consumes an invitation when an account is created.
+- When configured, Google sign-in starts only after an explicit action. A new Google account needs an invitation. Returning Google members sign in with their existing Google identity. The form keeps Google unavailable when configuration is absent and explains cancelled or failed authorization.
+- Account forms use associated labels, field errors, visible keyboard focus, protected password fields with a reveal control, and duplicate-submit protection. Password values are cleared when the browser restores a cached page after an external provider handoff.
 
 ## Clipping workflow
 

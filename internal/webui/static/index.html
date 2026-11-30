@@ -14,38 +14,6 @@
   <link rel="stylesheet" href="/static/clipping.css?v=20261112-gemini-ui">
 </head>
 <body>
-  <section id="login-screen" class="login-screen" hidden>
-    <div class="login-panel">
-      <div class="login-brand"><img class="brand-mark" src="/static/logo.png" alt="" width="42" height="42"><span>FrameVault</span></div>
-      <div id="login-view">
-        <h1>Enter your studio.</h1>
-        <p class="subtle">A private space to create, follow and keep your video work.</p>
-        <form id="login-form" class="stack" novalidate>
-          <div class="field"><label for="login-username">Username</label><input id="login-username" name="username" autocomplete="username" required></div>
-          <div class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div>
-          <div class="login-actions"><button id="show-recovery" class="text-button" type="button">Forgot password?</button></div>
-          <p id="login-error" class="form-error" role="alert"></p>
-          <button class="button primary full" type="submit">Sign in</button>
-        </form>
-      </div>
-      <div id="recovery-view" hidden>
-        <button id="hide-recovery" class="text-button recovery-back" type="button">← Back to sign in</button>
-        <p class="eyebrow">Account recovery</p>
-        <h1>Reset password</h1>
-        <p class="subtle">Generate a one-time code in the server terminal. It expires after 15 minutes.</p>
-        <div class="recovery-command"><span>Local</span><code>go run ./cmd/video-automation recovery-code</code><span>Docker</span><code>docker compose exec video-automation /app/video-automation recovery-code</code></div>
-        <form id="recovery-form" class="stack" novalidate>
-          <div class="field"><label for="recovery-username">Username</label><input id="recovery-username" name="username" autocomplete="username" required></div>
-          <div class="field"><label for="recovery-code">One-time code</label><input id="recovery-code" name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false" required></div>
-          <div class="field"><label for="recovery-password">New password</label><input id="recovery-password" name="new-password" type="password" autocomplete="new-password" minlength="10" required></div>
-          <div class="field"><label for="recovery-confirm">Confirm new password</label><input id="recovery-confirm" name="confirm-password" type="password" autocomplete="new-password" minlength="10" required></div>
-          <p id="recovery-error" class="form-error" role="alert"></p>
-          <button class="button primary full" type="submit">Reset password</button>
-        </form>
-      </div>
-    </div>
-  </section>
-
   <div id="app-shell" class="app-shell" hidden>
     <a class="skip-link" href="#page-title">Skip to content</a>
     <aside id="workspace-navigation" class="sidebar">
@@ -395,12 +363,13 @@
                 <div class="settings-group-heading"><h2 id="settings-security-heading">Security</h2><p>Your sign-in and the extra lock for protected videos.</p></div>
                 <div class="settings-grid security-settings-grid">
             <section class="panel settings-password-panel">
-              <div class="panel-head"><div><h3>Change password</h3><p>Changing your password signs out all existing sessions.</p></div></div>
+              <div class="panel-head"><div><h3 id="password-panel-title">Change password</h3><p id="password-panel-description">Changing your password signs out all existing sessions.</p></div></div>
               <form id="password-form" class="stack">
                 <div class="field"><label for="current-password">Current password</label><input id="current-password" type="password" autocomplete="current-password" required></div>
                 <div class="field"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="10" required><small>Use at least 10 characters.</small></div>
                 <button class="button secondary" type="submit">Update password</button>
               </form>
+              <p id="password-provider-note" class="field-hint" hidden>Your password is managed by Google. <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Manage it in your Google Account</a>.</p>
             </section>
             <section class="panel vault-settings-panel">
               <div class="panel-head"><div><h3>Vault code</h3><p>Set the four-digit code used to open your protected videos.</p></div><span id="vault-code-state" class="badge neutral">Checking</span></div>

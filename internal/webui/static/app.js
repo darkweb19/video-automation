@@ -5,21 +5,6 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
   const elements = {
-    loginScreen: $("#login-screen"),
-    loginForm: $("#login-form"),
-    loginUsername: $("#login-username"),
-    loginPassword: $("#login-password"),
-    loginError: $("#login-error"),
-    loginView: $("#login-view"),
-    recoveryView: $("#recovery-view"),
-    showRecovery: $("#show-recovery"),
-    hideRecovery: $("#hide-recovery"),
-    recoveryForm: $("#recovery-form"),
-    recoveryUsername: $("#recovery-username"),
-    recoveryCode: $("#recovery-code"),
-    recoveryPassword: $("#recovery-password"),
-    recoveryConfirm: $("#recovery-confirm"),
-    recoveryError: $("#recovery-error"),
     appShell: $("#app-shell"),
     accountName: $("#account-name"),
     logout: $("#logout"),
@@ -145,6 +130,9 @@
     modalAPIKey: $("#modal-api-key"),
     modalKeyHelp: $("#modal-key-help"),
     passwordForm: $("#password-form"),
+    passwordPanelTitle: $("#password-panel-title"),
+    passwordPanelDescription: $("#password-panel-description"),
+    passwordProviderNote: $("#password-provider-note"),
     currentPassword: $("#current-password"),
     newPassword: $("#new-password"),
     vaultCodeState: $("#vault-code-state"),
@@ -280,7 +268,9 @@
     terminalRefreshKinds: new Set(),
     toastTimer: 0,
     authenticated: false,
+    hasPassword: true,
     mustChangePassword: false,
+    redirectingToLogin: false,
     vaultConfigured: false,
     vaultToken: "",
     vaultGeneration: 0,
@@ -1240,8 +1230,9 @@
       && Array.isArray(model.aspect_ratios) && model.aspect_ratios.includes("9:16");
   }
 
-  function applyPasswordGate(required) {
+  function applyPasswordGate(required, hasPassword = state.hasPassword) {
     state.mustChangePassword = Boolean(required);
+    state.hasPassword = hasPassword !== false;
     $$(".nav-item").forEach((button) => {
       button.disabled = state.mustChangePassword && button.dataset.view !== "settings";
     });
@@ -1256,6 +1247,12 @@
     if (apiKeyPanel) apiKeyPanel.hidden = state.mustChangePassword;
     const vaultCodePanel = elements.vaultCodeForm.closest(".panel");
     if (vaultCodePanel) vaultCodePanel.hidden = state.mustChangePassword;
+    elements.passwordForm.hidden = !state.hasPassword;
+    elements.passwordProviderNote.hidden = state.hasPassword;
+    elements.passwordPanelTitle.textContent = state.hasPassword ? "Change password" : "Google sign-in";
+    elements.passwordPanelDescription.textContent = state.hasPassword
+      ? "Changing your password signs out all existing sessions."
+      : "Your password is managed by Google and changed in your Google Account.";
     let notice = $("#forced-password-notice");
     if (!notice) {
       notice = make("div", {
@@ -1334,6 +1331,7 @@
     setButtonBusy(elements.generate, false);
     setButtonBusy(elements.randomPrompt, false);
     setButtonBusy($("button[type='submit']", elements.apiKeyForm), false);
+    setButtonBusy($("button[type='submit']", elements.passwordForm), false);
     elements.apiKey.value = "";
     stopJobEventStream(true);
     window.ClippingUI?.stop(true);
@@ -1348,6 +1346,7 @@
     clearGenerationDisplay();
     clearProjectDisplay();
     state.authenticated = false;
+    state.hasPassword = true;
     state.openRouterConfigured = null;
     state.modelsLoading = false;
     state.modelLoadError = "";
@@ -1375,32 +1374,19 @@
     state.historyCursorParam = "before";
     state.historyNextBeforeCreated = 0;
     state.historyNextBeforeID = "";
+    elements.currentPassword.value = "";
+    elements.newPassword.value = "";
     applyPasswordGate(false);
     setNavigationOpen(false);
     elements.appShell.hidden = true;
-    elements.loginScreen.hidden = false;
-    document.title = "FrameVault | Sign in";
-    elements.loginPassword.value = "";
-    showLoginView(false);
-    window.setTimeout(() => elements.loginUsername.focus(), 0);
+    if (!state.redirectingToLogin) {
+      state.redirectingToLogin = true;
+      const redirect = window.location.replace || window.location.assign;
+      if (typeof redirect === "function") redirect.call(window.location, "/login");
+    }
   }
 
-  function showLoginView(focus = true) {
-    elements.recoveryView.hidden = true;
-    elements.loginView.hidden = false;
-    elements.recoveryError.textContent = "";
-    if (focus) window.setTimeout(() => elements.loginUsername.focus(), 0);
-  }
-
-  function showRecoveryView() {
-    elements.loginView.hidden = true;
-    elements.recoveryView.hidden = false;
-    elements.recoveryError.textContent = "";
-    elements.recoveryUsername.value = elements.loginUsername.value.trim() || "sujanshrestha";
-    window.setTimeout(() => elements.recoveryCode.focus(), 0);
-  }
-
-  function showAuthenticated(username, mustChangePassword) {
+  function showAuthenticated(username, mustChangePassword, hasPassword, displayName) {
     state.authGeneration += 1;
     state.randomPromptPending = false;
     setButtonBusy(elements.randomPrompt, false);
@@ -1408,11 +1394,12 @@
     stopJobEventStream(true);
     invalidateProjectRawTraceRequests();
     state.authenticated = true;
+    state.redirectingToLogin = false;
+    state.hasPassword = hasPassword !== false;
     applyPasswordGate(mustChangePassword);
-    elements.accountName.textContent = username || "Signed in";
-    elements.loginScreen.hidden = true;
+    const display = typeof displayName === "string" ? displayName.trim() : "";
+    elements.accountName.textContent = display || username || "Signed in";
     elements.appShell.hidden = false;
-    elements.loginError.textContent = "";
     navigate(state.mustChangePassword ? "settings" : "overview");
     if (state.mustChangePassword) {
       toast("Change the temporary password to unlock the dashboard.", true);
@@ -4993,6 +4980,7 @@
 
   async function updatePassword(event) {
     event.preventDefault();
+    const authGeneration = state.authGeneration;
     const currentPassword = elements.currentPassword.value;
     const newPassword = elements.newPassword.value;
     if (newPassword.length < 10 || newPassword.length > 200) {
@@ -5007,6 +4995,7 @@
         method: "PUT",
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
       }, true);
+      if (!state.authenticated || state.authGeneration !== authGeneration) return;
       elements.passwordForm.reset();
       const wasForced = state.mustChangePassword;
       applyPasswordGate(false);
@@ -5014,79 +5003,28 @@
       if (wasForced) {
         navigate("overview");
         await Promise.allSettled([loadHistory(false, false), loadProjects(false), loadModels(false), loadSettings(false)]);
+        if (!state.authenticated || state.authGeneration !== authGeneration) return;
         startJobEventStream();
         window.ClippingUI?.start();
       }
     } catch (error) {
-      toast(error.message, true);
-    } finally {
-      setButtonBusy(button, false);
-    }
-  }
-
-  async function submitLogin(event) {
-    event.preventDefault();
-    elements.loginError.textContent = "";
-    const button = $("button[type='submit']", elements.loginForm);
-    setButtonBusy(button, true, "Signing in…");
-    try {
-      const session = await request("/api/login", {
-        method: "POST",
-        body: JSON.stringify({
-          username: elements.loginUsername.value.trim(),
-          password: elements.loginPassword.value
-        })
-      }, true);
-      elements.loginForm.reset();
-      showAuthenticated(session.username, session.must_change_password);
-      if (!state.mustChangePassword) {
-        await loadSettings(false);
-        await Promise.allSettled([loadHistory(false, false), loadProjects(false), loadModels(false)]);
-        startJobEventStream();
-        window.ClippingUI?.start();
-        consumeYouTubeReturn();
+      if (error.status === 401 && state.authenticated && state.authGeneration === authGeneration) {
+        try {
+          await request("/api/session", {}, true);
+        } catch (sessionError) {
+          if (sessionError.status === 401) {
+            showLoggedOut();
+            return;
+          }
+          if (state.authenticated && state.authGeneration === authGeneration) {
+            toast("The session could not be confirmed. Try again.", true);
+          }
+          return;
+        }
       }
-    } catch (error) {
-      elements.loginError.textContent = error.message;
+      if (state.authenticated && state.authGeneration === authGeneration) toast(error.message, true);
     } finally {
-      setButtonBusy(button, false);
-    }
-  }
-
-  async function submitRecovery(event) {
-    event.preventDefault();
-    elements.recoveryError.textContent = "";
-    const password = elements.recoveryPassword.value;
-    if (password.length < 10 || password.length > 200) {
-      elements.recoveryError.textContent = "New password must be 10–200 characters.";
-      elements.recoveryPassword.focus();
-      return;
-    }
-    if (password !== elements.recoveryConfirm.value) {
-      elements.recoveryError.textContent = "Passwords do not match.";
-      elements.recoveryConfirm.focus();
-      return;
-    }
-    const button = $("button[type='submit']", elements.recoveryForm);
-    setButtonBusy(button, true, "Resetting…");
-    try {
-      const username = elements.recoveryUsername.value.trim();
-      await request("/api/password/recover", {
-        method: "POST",
-        body: JSON.stringify({
-          username,
-          code: elements.recoveryCode.value,
-          new_password: password
-        })
-      }, true);
-      elements.recoveryForm.reset();
-      elements.loginUsername.value = username;
-      showLoginView();
-      toast("Password reset. Sign in with your new password.");
-    } catch (error) {
-      elements.recoveryError.textContent = error.message;
-    } finally {
-      setButtonBusy(button, false);
+      if (state.authenticated && state.authGeneration === authGeneration) setButtonBusy(button, false);
     }
   }
 
@@ -5107,14 +5045,6 @@
   function bindEvents() {
     syncNavigationAccessibility();
     renderConnectionState();
-    elements.loginForm.addEventListener("submit", submitLogin);
-    elements.recoveryForm.addEventListener("submit", submitRecovery);
-    elements.showRecovery.addEventListener("click", showRecoveryView);
-    elements.hideRecovery.addEventListener("click", () => showLoginView());
-    elements.recoveryCode.addEventListener("input", () => {
-      const value = elements.recoveryCode.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 16);
-      elements.recoveryCode.value = value.match(/.{1,4}/g)?.join("-") || "";
-    });
     elements.logout.addEventListener("click", logout);
     elements.generatorForm.addEventListener("submit", submitGeneration);
     elements.promptCategory.addEventListener("input", () => {
@@ -5307,12 +5237,16 @@
       if (!session.must_change_password) {
         await requestVaultLock();
       }
-      showAuthenticated(session.username, session.must_change_password);
+      showAuthenticated(session.username, session.must_change_password, session.has_password, session.display_name);
+      const authGeneration = state.authGeneration;
       if (!state.mustChangePassword) {
         await loadSettings(false);
+        if (!state.authenticated || state.authGeneration !== authGeneration) return;
         await Promise.allSettled([loadHistory(false, false), loadProjects(false), loadModels(false)]);
+        if (!state.authenticated || state.authGeneration !== authGeneration) return;
         startJobEventStream();
         window.ClippingUI?.start();
+        consumeYouTubeReturn();
       }
     } catch (error) {
       showLoggedOut();

@@ -189,7 +189,7 @@ func TestRuntimeStorageCLIHelper(t *testing.T) {
 }
 
 func TestRuntimeStorageCLIReadOnly(t *testing.T) {
-	for _, args := range []string{"storage-path", "unknown", "storage-path extra", "recovery-code extra"} {
+	for _, args := range []string{"storage-path", "unknown", "storage-path extra", "recovery-code extra excess", "invite-code extra"} {
 		t.Run(args, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "must-not-be-created")
 			cmd := storageCLICommand(args, path)
@@ -224,7 +224,7 @@ func storageCLICommand(args, dataDir string) *exec.Cmd {
 }
 
 func TestRuntimeStorageCLIRejectsRailwayBeforeWrites(t *testing.T) {
-	for _, args := range []string{"storage-path", "recovery-code"} {
+	for _, args := range []string{"storage-path", "recovery-code", "invite-code"} {
 		t.Run(args, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "must-not-be-created")
 			cmd := storageCLICommand(args, path)

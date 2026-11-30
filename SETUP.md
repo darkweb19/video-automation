@@ -16,7 +16,13 @@ docker compose up -d --build
 curl -fsS http://localhost:8080/health
 ```
 
-Open <http://localhost:8080>. On a fresh data volume, sign in as `sujanshrestha` with the initial password `Sujan@123`. Change it under **Settings → Security → Change password** before adding provider credentials or opening a tunnel. You can sign in and explore the dashboard without any provider accounts.
+Open <http://localhost:8080> for the landing page. On a fresh data volume, generate a one-time setup code:
+
+```bash
+docker compose exec --user app video-automation /app/video-automation recovery-code
+```
+
+Select **Sign in → Set up or reset password**, enter the owner username `sujanshrestha` and the code, then choose a password. The code expires after 15 minutes. On upgrade, a previously changed password remains valid. If the historical default password was still in use, set a new one using the same procedure. You can explore the dashboard without any provider accounts. See [studio access](docs/STUDIO-ACCESS.md) for member invitations and recovery.
 
 Compose binds to `127.0.0.1:8080`. If that port is taken, run `APP_PORT=8081 docker compose up -d` and use port 8081 in the browser and health check. Run `docker compose logs -f video-automation` if the service fails to start. `docker compose down` stops the app and keeps its data in the `video_automation_data` volume.
 
@@ -30,7 +36,23 @@ For native development, install Go 1.24 or newer. Install FFmpeg with `libx264` 
 DATA_DIR=./data go run ./cmd/video-automation
 ```
 
-Use the same browser address and first-run sign-in as above. The native service listens on port 8080 on all interfaces. `APP_PORT` changes the Compose host port only. The Go process reads its settings from the environment, so export any overrides in your shell before starting it.
+Use the same browser address and first-run sign-in as above. For the one-time setup or recovery code, run a second command using the same data directory as the server:
+
+```bash
+DATA_DIR=./data go run ./cmd/video-automation recovery-code
+```
+
+The native service listens on port 8080 on all interfaces. `APP_PORT` changes the Compose host port only. The Go process reads its settings from the environment, so export any overrides in your shell before starting it.
+
+## Invite members and enable Google sign-in (optional)
+
+All accounts share one studio. Generate a single-use invitation for each person you trust with its work and settings:
+
+```bash
+docker compose exec --user app video-automation /app/video-automation invite-code
+```
+
+Each code expires after 24 hours. Google sign-in additionally requires `AUTH_BASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and the exact `/api/auth/google/callback` URI in a Google Web application OAuth client. For native commands, the full callback URL, reverse-proxy setup, and recovery details, see [studio access](docs/STUDIO-ACCESS.md).
 
 ## Configure OpenRouter
 
@@ -80,11 +102,11 @@ The Clipping screen shows whether routing is configured. Provider access and a p
 
 ## Connect a YouTube channel (optional)
 
-For manual uploads of finished videos, enable the YouTube Data API v3 in Google Cloud and create a **Web application** OAuth client. Add your account as a test user while the consent screen is in Testing.
+For manual uploads of finished videos, enable the YouTube Data API v3 in Google Cloud and create a **Web application** OAuth client. This connection is separate from Google account sign-in and its `openid`, `email`, and `profile` scopes. Add your account as a test user while the consent screen is in Testing.
 
 1. Open **Settings → Publishing → YouTube** and enter the OAuth client ID, client secret, and the app origin. For local testing, use `http://localhost:8080` or the actual local Compose port.
 2. Save and copy the exact **OAuth redirect URI** from the dashboard into the Google client's authorized redirect URIs.
-3. Select **Connect YouTube channel** and approve the requested upload and read scopes. Reconnect when the test authorization expires.
+3. Select **Connect YouTube channel** and approve the requested `youtube.upload` and `youtube.readonly` scopes. Reconnect when the test authorization expires.
 
 ## Run offline checks
 
@@ -93,6 +115,7 @@ Use Go 1.24 or newer, Node.js 22 or newer, and Python 3 for these checks. The ca
 ```bash
 go test ./...
 node --check internal/webui/static/app.js
+node --check internal/webui/static/account.js
 node --check internal/webui/static/clipping.js
 node --test tests/*.test.cjs
 python3 -B workers/modal/callback_delivery_test.py

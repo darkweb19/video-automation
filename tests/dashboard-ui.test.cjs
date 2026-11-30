@@ -10,13 +10,26 @@ const source = fs.readFileSync(path.join(staticDir, 'app.js'), 'utf8');
 
 // This DOM stub tests application state and events, not browser layout.
 let requestIDSeed = 0;
-function createApp({ sessionData = new Map(), storageThrows = false, stubHistory = true, eventSourceAvailable = true, eventSourceThrows = false } = {}) {
+function createApp({ sessionData = new Map(), storageThrows = false, stubHistory = true, stubSettings = false, eventSourceAvailable = true, eventSourceThrows = false, locationHref = 'http://localhost/studio' } = {}) {
   let document;
   let compact = false;
   const timers = [];
   const eventSources = [];
+  const redirects = [];
+  const historyCalls = [];
   const windowListeners = new Map();
   let online = true;
+  const location = {
+    href: locationHref,
+    replace(url) {
+      redirects.push(['replace', url]);
+      this.href = new URL(url, this.href).toString();
+    },
+    assign(url) {
+      redirects.push(['assign', url]);
+      this.href = new URL(url, this.href).toString();
+    },
+  };
   class EventSourceStub {
     constructor(url, options) {
       if (eventSourceThrows) throw new Error('Fixture browser cannot open EventSource');
@@ -178,8 +191,11 @@ function createApp({ sessionData = new Map(), storageThrows = false, stubHistory
     Event,
     AbortController,
     window: {
-      location: { href: 'http://localhost/' },
-      history: { replaceState() {} },
+      location,
+      history: { replaceState(_state, _title, url) {
+        historyCalls.push(url);
+        location.href = new URL(url, location.href).toString();
+      } },
       sessionStorage,
       crypto: { randomUUID: () => `fixture-project-request-${++requestIDSeed}` },
       EventSource: eventSourceAvailable ? EventSourceStub : undefined,
@@ -205,14 +221,17 @@ function createApp({ sessionData = new Map(), storageThrows = false, stubHistory
   const instrumented = source.replace('  bootstrap();', `
     request = (...args) => globalThis.uiTestRequest(...args);
     ${stubHistory ? 'loadHistory = async () => {};' : ''}
+    ${stubSettings ? 'loadSettings = async () => {};' : ''}
     globalThis.ui = {
       state, elements, setGenerationMode, syncGenerationModeDisplay, applyPasswordGate,
+      showAuthenticated, bootstrap, consumeYouTubeReturn,
       submitGeneration, submitProject, generateRandomPrompt, updateModelOptions,
       syncNavigationAccessibility, setNavigationOpen,
       handleJobSnapshot, bindEvents, renderRecent, renderHistory, renderProject,
       startJobEventStream, stopJobEventStream,
       setStatusRecord, renderVaultItems, openYouTubeUpload, closeYouTubeComposer, renderYouTubeUpload,
       renderYouTubeSettings, loadYouTubeStatus, renderVaultLocked, showLoggedOut, generateYouTubeMetadata, submitYouTubeUpload, retryYouTubeUpload,
+      updatePassword,
       abandonYouTubeUpload, restartYouTubeUpload, moveHistoryItem, openVaultVideo, loadProjects, loadHistory,
       loadModels, loadSettings, renderProviderSettings, updateGenerateAvailability, clearProjectDisplay, saveAPIKey
     };
@@ -229,6 +248,9 @@ function createApp({ sessionData = new Map(), storageThrows = false, stubHistory
     document,
     takeTimer: () => timers.shift(),
     eventSources,
+    redirects,
+    historyCalls,
+    location,
     setOnline: (value) => { online = value; },
     emitWindow: (name, event = {}) => (windowListeners.get(name) ?? []).map((callback) => callback(event)),
     setCompact: (value) => { compact = value; },
@@ -252,6 +274,119 @@ function configuredApp(mode, compatible = true, options = {}) {
   app.setGenerationMode(mode);
   return app;
 }
+
+test('dashboard sessions without has_password keep the legacy forced-password flow', async () => {
+  const app = createApp();
+  app.setRequest((requestPath) => {
+    assert.equal(requestPath, '/api/session');
+    return Promise.resolve({ username: 'legacy-user', must_change_password: true });
+  });
+
+  await app.bootstrap();
+
+  assert.equal(app.state.authenticated, true);
+  assert.equal(app.state.hasPassword, true, 'a missing flag remains a local-password account');
+  assert.equal(app.state.mustChangePassword, true);
+  assert.equal(app.elements.passwordForm.hidden, false);
+  assert.equal(app.elements.passwordProviderNote.hidden, true);
+  assert.equal(app.state.currentView, 'settings');
+  assert.deepEqual(app.redirects, []);
+});
+
+test('Google-only accounts see password guidance while keeping Vault controls available', () => {
+  const app = createApp();
+
+  app.showAuthenticated('google-user', false, false, 'Google Profile');
+
+  assert.equal(app.state.hasPassword, false);
+  assert.equal(app.state.mustChangePassword, false);
+  assert.equal(app.elements.accountName.textContent, 'Google Profile');
+  assert.equal(app.elements.passwordForm.hidden, true);
+  assert.equal(app.elements.passwordProviderNote.hidden, false);
+  assert.match(markup, /Your password is managed by Google/);
+  assert.match(markup, /https:\/\/myaccount\.google\.com\/security/);
+  assert.equal(app.elements.vaultCodeForm.hidden, false);
+  assert.equal(app.elements.vaultNewCode.hidden, false);
+});
+
+test('logged-out dashboard sessions stop live work and redirect to login once', () => {
+  const app = configuredApp('project');
+  app.startJobEventStream();
+  const eventSource = app.eventSources[0];
+
+  app.showLoggedOut();
+  app.showLoggedOut();
+
+  assert.equal(app.state.authenticated, false);
+  assert.equal(app.state.jobEventSource, null);
+  assert.equal(eventSource.closed, true);
+  assert.deepEqual(app.redirects, [['replace', '/login']]);
+  assert.doesNotMatch(markup, /id="(?:login-screen|login-form|recovery-form)"/);
+  assert.doesNotMatch(source, /function submit(Login|Recovery)/);
+});
+
+test('bootstrap does not restart authenticated background work after a concurrent logout', async () => {
+  const app = createApp({ stubSettings: false });
+  app.setRequest((requestPath) => {
+    if (requestPath === '/api/session') return Promise.resolve({ username: 'local-user', must_change_password: false });
+    if (requestPath === '/api/vault/lock') return Promise.resolve({});
+    if (requestPath === '/api/settings') {
+      app.showLoggedOut();
+      return Promise.resolve({});
+    }
+    throw new Error(`Unexpected request: ${requestPath}`);
+  });
+
+  await app.bootstrap();
+
+  assert.equal(app.state.authenticated, false);
+  assert.equal(app.state.jobEventSource, null);
+  assert.equal(app.eventSources.length, 0);
+  assert.deepEqual(app.redirects, [['replace', '/login']]);
+});
+
+test('password update distinguishes an incorrect current password from an expired session', async () => {
+  const app = createApp();
+  app.state.authenticated = true;
+  app.elements.currentPassword.value = 'wrong-current-password';
+  app.elements.newPassword.value = 'new-password-long-enough';
+  app.setRequest((requestPath) => {
+    if (requestPath === '/api/settings/password') return Promise.reject(Object.assign(new Error('Current password is incorrect.'), { status: 401 }));
+    if (requestPath === '/api/session') return Promise.resolve({ username: 'local-user' });
+    throw new Error(`Unexpected request: ${requestPath}`);
+  });
+
+  await app.updatePassword({ preventDefault() {} });
+
+  assert.equal(app.state.authenticated, true);
+  assert.match(app.elements.toast.textContent, /Current password is incorrect/);
+  assert.deepEqual(app.redirects, []);
+
+  app.setRequest((requestPath) => {
+    if (requestPath === '/api/settings/password') return Promise.reject(Object.assign(new Error('Unauthorized'), { status: 401 }));
+    if (requestPath === '/api/session') return Promise.reject(Object.assign(new Error('Unauthorized'), { status: 401 }));
+    throw new Error(`Unexpected request: ${requestPath}`);
+  });
+  await app.updatePassword({ preventDefault() {} });
+
+  assert.equal(app.state.authenticated, false);
+  assert.deepEqual(app.redirects, [['replace', '/login']]);
+});
+
+test('YouTube callback query returns to Settings and preserves the studio path, other query, and hash', () => {
+  const app = createApp({
+    stubSettings: true,
+    locationHref: 'https://framevault.test/studio?keep=1&youtube=connected#settings-publishing',
+  });
+  app.showAuthenticated('local-user', false);
+
+  app.consumeYouTubeReturn();
+
+  assert.equal(app.state.currentView, 'settings');
+  assert.equal(app.elements.toast.textContent, 'YouTube channel connected.');
+  assert.deepEqual(app.historyCalls, ['/studio?keep=1#settings-publishing']);
+  assert.equal(app.location.href, 'https://framevault.test/studio?keep=1#settings-publishing');
+});
 
 function deferred() {
   let resolve;

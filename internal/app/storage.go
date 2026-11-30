@@ -31,6 +31,11 @@ type Store struct {
 	// OAuth token refreshes with connection changes and source enqueue/deletion.
 	youtubeMu        sync.Mutex
 	youtubeRefreshMu sync.Mutex
+	// authMu serializes invitation redemption and Google identity creation. The
+	// database transaction still owns the durable one-use invariant; this mutex
+	// avoids SQLite read-to-write upgrade races between auth handlers in this
+	// process.
+	authMu sync.Mutex
 	// clippingMu serializes source upload, import, and cleanup filesystem
 	// mutations across the acquisition service and cleanup worker.
 	clippingMu         sync.Mutex
@@ -530,6 +535,9 @@ func (s *Store) migrate() error {
 	if err := s.migrateYouTube(); err != nil {
 		return err
 	}
+	if err := s.migrateAuth(); err != nil {
+		return err
+	}
 	return s.migrateClipping()
 }
 
@@ -577,6 +585,12 @@ func (s *Store) UserAuthentication(username string) (string, bool, error) {
 	return hash, mustChange, err
 }
 
+func (s *Store) HasPassword(username string) (bool, error) {
+	var hasPassword bool
+	err := s.db.QueryRow(`SELECT length(password_hash)>0 FROM users WHERE username=?`, username).Scan(&hasPassword)
+	return hasPassword, err
+}
+
 func (s *Store) ChangePassword(username, passwordHash string) error {
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -597,7 +611,10 @@ func (s *Store) ChangePassword(username, passwordHash string) error {
 }
 
 func (s *Store) CreateRecoveryCode(username, codeHash string, expiresAt int64) error {
-	result, err := s.db.Exec(`INSERT INTO password_recovery_codes(username,token_hash,expires_at,created_at) VALUES(?,?,?,?) ON CONFLICT(username) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,created_at=excluded.created_at`, username, codeHash, expiresAt, time.Now().Unix())
+	now := time.Now().Unix()
+	result, err := s.db.Exec(`INSERT INTO password_recovery_codes(username,token_hash,expires_at,created_at)
+		SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE username=? AND length(password_hash)>0)
+		ON CONFLICT(username) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,created_at=excluded.created_at`, username, codeHash, expiresAt, now, username)
 	if err != nil {
 		return err
 	}
@@ -625,12 +642,12 @@ func (s *Store) ConsumeRecoveryCode(username, codeHash, passwordHash string, now
 	if expiresAt <= now || subtle.ConstantTimeCompare([]byte(storedHash), []byte(codeHash)) != 1 {
 		return false, nil
 	}
-	result, err := tx.Exec(`UPDATE users SET password_hash=?,must_change_password=0,updated_at=? WHERE username=?`, passwordHash, now, username)
+	result, err := tx.Exec(`UPDATE users SET password_hash=?,must_change_password=0,updated_at=? WHERE username=? AND length(password_hash)>0`, passwordHash, now, username)
 	if err != nil {
 		return false, err
 	}
 	if count, _ := result.RowsAffected(); count != 1 {
-		return false, sql.ErrNoRows
+		return false, nil
 	}
 	if _, err = tx.Exec(`DELETE FROM sessions WHERE username=?`, username); err != nil {
 		return false, err
@@ -650,10 +667,22 @@ func (s *Store) CreateSession(tokenHash, username string, expiresAt int64) error
 }
 
 func (s *Store) SessionUser(tokenHash string, now int64) (string, bool, error) {
-	var username string
-	var mustChange bool
-	err := s.db.QueryRow(`SELECT users.username,users.must_change_password FROM sessions JOIN users ON users.username=sessions.username WHERE sessions.token_hash=? AND sessions.expires_at>?`, tokenHash, now).Scan(&username, &mustChange)
-	return username, mustChange, err
+	identity, err := s.SessionData(tokenHash, now)
+	return identity.Username, identity.MustChangePassword, err
+}
+
+func (s *Store) SessionData(tokenHash string, now int64) (SessionIdentity, error) {
+	var identity SessionIdentity
+	err := s.db.QueryRow(`SELECT users.username,users.must_change_password,(length(users.password_hash)>0),
+		COALESCE(google_identities.email,''),COALESCE(google_identities.display_name,'')
+		FROM sessions JOIN users ON users.username=sessions.username
+		LEFT JOIN google_identities ON google_identities.username=users.username
+		WHERE sessions.token_hash=? AND sessions.expires_at>?`, tokenHash, now).
+		Scan(&identity.Username, &identity.MustChangePassword, &identity.HasPassword, &identity.Email, &identity.DisplayName)
+	if identity.DisplayName == "" {
+		identity.DisplayName = identity.Username
+	}
+	return identity, err
 }
 
 func (s *Store) DeleteSession(tokenHash string) {

@@ -221,7 +221,7 @@ func TestLogoAssetIsPubliclyServedByBothHandlers(t *testing.T) {
 		})
 	}
 
-	page := request(handlers[1].handler, http.MethodGet, "/", "")
+	page := request(handlers[1].handler, http.MethodGet, "/studio", "")
 	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), `rel="icon" type="image/png" sizes="256x256" href="/static/logo.png"`) {
 		t.Fatalf("dashboard index does not reference the logo favicon: status=%d", page.Code)
 	}

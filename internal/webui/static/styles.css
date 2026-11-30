@@ -73,18 +73,8 @@ video { display: block; width: 100%; max-height: 560px; margin: 20px 0 12px; bor
 .toast { position: fixed; z-index: 100; right: 24px; bottom: 24px; max-width: min(380px, calc(100vw - 32px)); padding: 14px 17px; border: 1px solid var(--rule); border-radius: 10px; background: var(--white); color: var(--ink); box-shadow: 0 8px 30px rgb(0 0 0 / 10%); font-size: 13px; }
 .skip-link { position: fixed; z-index: 120; top: 10px; left: 10px; padding: 12px 18px; border-radius: var(--radius-control); background: var(--ink); color: var(--white); transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); outline-color: var(--white); }
-.login-screen { display: grid; min-height: 100dvh; place-items: center; padding: 40px 20px; background: var(--cloud); }
-.login-panel { width: min(100%, 460px); padding: 42px; border: 1px solid var(--rule); border-radius: 18px; background: var(--white); }
-.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; font-size: 19px; font-weight: 600; letter-spacing: -.04em; }
 .brand-mark { display: block; width: 42px; height: 42px; flex: 0 0 42px; border: 1px solid var(--rule); border-radius: 10px; background: var(--white); object-fit: contain; }
 .brand-mark.small { width: 34px; height: 34px; flex-basis: 34px; border-radius: 8px; }
-.login-panel h1 { margin-bottom: 10px; font-size: clamp(30px, 7vw, 36px); }
-.login-panel > div > .subtle { margin-bottom: 30px; }
-.login-panel .field { margin-bottom: 16px; }
-.login-actions { display: flex; justify-content: flex-end; margin: -3px 0 10px; }
-.recovery-back { margin: 0 0 28px; }
-.recovery-command { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 8px 12px; margin: 22px 0; padding: 14px; border-radius: var(--radius-control); background: var(--cloud); color: var(--graphite); font-size: 12px; }
-.recovery-command code { min-width: 0; overflow-wrap: anywhere; color: var(--ink); font: 11px/1.6 ui-monospace, Consolas, monospace; }
 .app-shell { min-height: 100vh; }
 .sidebar { position: fixed; z-index: 30; inset: 0 auto 0 0; display: flex; width: var(--sidebar-width); flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 26px 14px 20px; border-right: 1px solid var(--rule); background: var(--white); }
 .brand { display: flex; align-items: center; gap: 10px; margin: 0 7px 44px; }
@@ -312,7 +302,6 @@ video { display: block; width: 100%; max-height: 560px; margin: 20px 0 12px; bor
   .estimate { grid-template-columns: minmax(0, 1fr); }
   .estimate small { grid-column: auto; }
   .creation-copy > strong { font-size: 22px; }
-  .login-panel { padding: 30px 24px; }
   .panel-head { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
