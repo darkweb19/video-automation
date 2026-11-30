@@ -59,7 +59,7 @@ func TestAuthPublicPagesAndAssets(t *testing.T) {
 		path string
 		want string
 	}{
-		{path: "/", want: "YOUR NEXT STORY STARTS HERE"},
+		{path: "/", want: `id="hero-title"`},
 		{path: "/login", want: "Sign in"},
 		{path: "/signup", want: "Create an account"},
 	}

@@ -21,7 +21,7 @@ omitted:
 
 ### Creative North Star
 
-FrameVault should feel like a quiet production workspace: the material is the user's video and the evidence attached to it, while the interface stays out of the way. The existing monochrome palette, compact controls, white work surfaces, and modest borders provide familiarity across the dashboard. Clipping keeps model-ranked proposals readable as an editorial record with source-time evidence rather than suggesting that remote media is already available locally. The public storyboard uses an illustrative image.
+FrameVault should feel like a quiet production workspace: the material is the user's video and the evidence attached to it, while the interface stays out of the way. The existing monochrome palette, compact controls, white work surfaces, and modest borders provide familiarity across the dashboard. Clipping keeps model-ranked proposals readable as an editorial record with source-time evidence rather than suggesting that remote media is already available locally. The public landing uses an illustrative image and a scene timeline to explain the story format.
 
 ### Product context and register
 
@@ -30,7 +30,7 @@ FrameVault should feel like a quiet production workspace: the material is the us
 - **Locale(s) and language policy:** Dashboard copy is English. Use the platform system font stack and preserve Unicode in user and model text; do not add a remote font dependency.
 - **Usage scene:** Browser-based work on desktop and mobile, including narrow screens where actions and long evidence text must remain reachable.
 - **Register:** Hybrid. The landing page uses a cinematic brand register. Account and authenticated dashboard surfaces favor task clarity, familiar controls, and truthful status.
-- **Memorable signature:** The landing page divides an illustrative cinematic image into five frames corresponding to the story format. Creation formats use small frame sequences tied to real output shapes; Clipping uses ranked, source-time proposals with their evidence and limitations.
+- **Memorable signature:** The landing page pairs an illustrative cinematic image with five equal six-second intervals corresponding to the story format. Creation formats use small frame sequences tied to real output shapes; Clipping uses ranked, source-time proposals with their evidence and limitations.
 - **Restraint:** Keep workspace pages left-aligned, media and analysis states factual, and technical detail behind deliberate disclosure. Avoid invented thumbnails, metrics, or local-media affordances for remote references.
 - **Anti-references:** Marketing hero layouts in the authenticated dashboard, ornamental metric cards, remote font loading, and technical traces as the primary reading surface conflict with the production-workspace direction.
 - **Token ownership/runtime mapping:** `internal/webui/static/styles.css` owns dashboard colors, font stack, and shared radii. Dashboard feature styles consume its custom properties. `internal/webui/static/public.css` owns the landing and account styles. `DESIGN.md` records intent and role names. Runtime values come from the stylesheets. Check the relevant stylesheet when updating these roles.
@@ -41,15 +41,15 @@ The dashboard uses a monochrome hierarchy. `--ink` carries primary text and the 
 
 ## Typography
 
-Use the system sans stack defined by `styles.css`. Page titles are broad but restrained, section headings are compact, and captions or timestamps use smaller text with tabular numerals where available. Preserve user and model text without truncating its meaning; allow long evidence and identifiers to wrap. Do not add a font package or remote font request for a feature. Public storytelling headings use a restrained Georgia italic within the larger system-sans heading. Account controls remain in system sans.
+Use the system sans stack defined by `styles.css`. Page titles are broad but restrained, section headings are compact, and captions or timestamps use smaller text with tabular numerals where available. Preserve user and model text without truncating its meaning; allow long evidence and identifiers to wrap. Do not add a font package or remote font request for a feature. The landing uses platform system sans for a centered, confident introduction. The account image panel keeps its restrained Georgia italic; account controls remain in system sans.
 
 ## Layout
 
-Keep content left-aligned in a natural document flow. Use the existing dashboard shell and panel rhythm, with responsive grids that collapse into one column on narrow screens. Preserve readable control spacing and stable geometry while data loads. Clipping's options and primary action belong together; saved references and analysis jobs remain separate readable lists. Never impose a viewport-height or hidden-overflow rule on the shared page to constrain a feature panel. The landing page uses a centered storyboard and responsive process steps. Account screens place a single-column form beside the image on wider screens and prioritize the form on phones.
+Keep content left-aligned in a natural document flow. Use the existing dashboard shell and panel rhythm, with responsive grids that collapse into one column on narrow screens. Preserve readable control spacing and stable geometry while data loads. Clipping's options and primary action belong together; saved references and analysis jobs remain separate readable lists. Never impose a viewport-height or hidden-overflow rule on the shared page to constrain a feature panel. The landing page uses a centered introduction, a cinematic still with a five-scene timeline, and a responsive comparison of the two creation formats. Account screens place a single-column form beside the image on wider screens and prioritize the form on phones.
 
 ## Elevation & Depth
 
-Hierarchy comes from the canvas, white panels, and thin borders rather than shadows, blur, or gradients. Dialog backdrops are reserved for app-owned modal actions. Static content should not gain extra elevation to make a feature feel more prominent. The public storyboard uses a restrained image overlay for readable type.
+Hierarchy comes from the canvas, white panels, and thin borders rather than shadows, blur, or gradients. Dialog backdrops are reserved for app-owned modal actions. Static content should not gain extra elevation to make a feature feel more prominent. The public landing keeps its illustrative image unobstructed and places the timeline and caption below it.
 
 ## Shapes
 
